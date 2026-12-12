@@ -4,6 +4,14 @@ import { PALETTE, renderGrid, gridGet, gridSet, floodFill, clearGrid } from './p
 
 const SKIP_COLORS = new Set([0]); // transparent is not offered as a paint color
 
+function luminance(hex) {
+  const c = hex.replace('#', '');
+  const r = parseInt(c.slice(0, 2), 16) / 255;
+  const g = parseInt(c.slice(2, 4), 16) / 255;
+  const b = parseInt(c.slice(4, 6), 16) / 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 export class PixelEditor {
   constructor(root, opts) {
     this.root = root;
@@ -65,13 +73,18 @@ export class PixelEditor {
       if (SKIP_COLORS.has(i)) return;
       const sw = document.createElement('button');
       sw.type = 'button';
-      sw.className = 'pe-swatch' + (i === this.color ? ' active' : '');
+      sw.className = 'pe-swatch';
       sw.style.background = hex;
+      sw.style.color = luminance(hex) > 0.62 ? '#221a2e' : '#ffffff';
       sw.title = hex;
       sw.addEventListener('click', () => this.setColor(i));
       pal.appendChild(sw);
       this.swatches[i] = sw;
     });
+    this.currentChip = document.createElement('span');
+    this.currentChip.className = 'pe-current';
+    this.currentChip.title = 'current color';
+    pal.appendChild(this.currentChip);
     root.appendChild(pal);
 
     // actions
@@ -98,6 +111,7 @@ export class PixelEditor {
     root.appendChild(actions);
 
     this.bindCanvas();
+    this.setColor(this.color);
   }
 
   bindCanvas() {
@@ -113,7 +127,7 @@ export class PixelEditor {
     c.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.painting = true;
-      c.setPointerCapture(e.pointerId);
+      try { c.setPointerCapture(e.pointerId); } catch { /* synthetic or unsupported pointer */ }
       const cell = cellFromEvent(e);
       if (cell) this.paint(cell.x, cell.y);
     });
@@ -158,7 +172,15 @@ export class PixelEditor {
 
   setColor(i) {
     this.color = i;
-    this.swatches.forEach((sw, idx) => sw && sw.classList.toggle('active', idx === i));
+    this.swatches.forEach((sw, idx) => {
+      if (!sw) return;
+      sw.classList.toggle('active', idx === i);
+      sw.textContent = idx === i ? '✓' : '';
+    });
+    const hex = PALETTE[i] || '#ffffff';
+    this.currentChip.style.background = hex;
+    this.currentChip.style.color = luminance(hex) > 0.62 ? '#221a2e' : '#ffffff';
+    this.currentChip.textContent = hex.toUpperCase();
     if (this.tool === 'eraser') this.setTool('brush');
   }
 

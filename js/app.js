@@ -1,10 +1,12 @@
 // app.js - the whole cozy little exchange: state, screens, drawing, celebration
 
 import { startSnow } from './snow.js';
-import { renderGrid, drawGrid } from './pixel.js';
+import { renderGrid, drawGrid, makeGrid, gridSet } from './pixel.js';
 import {
   SANTA, drawReindeer, drawMiniGift, miniGiftCanvas,
   randomAvatarGrid, randomGiftGrid, giftColors, makeTreeGrid,
+  HAT_TYPES, CLOTHES_TYPES, EXTRA_TYPES, GIFT_DECOR_TYPES,
+  stampHat, stampClothes, stampExtra, stampGiftDecor,
 } from './sprites.js';
 import { PixelEditor } from './editors.js';
 import { SantaCorner } from './santa.js';
@@ -27,8 +29,26 @@ function load() {
     if (!raw) return null;
     const s = JSON.parse(raw);
     if (!s || !Array.isArray(s.participants)) return null;
+    // old saves used smaller grids - recenter them into today's sizes
+    for (const p of s.participants) {
+      if (p.avatar) p.avatar = migrateGrid(p.avatar, 16, 16);
+      if (p.gift && p.gift.box) p.gift.box = migrateGrid(p.gift.box, 12, 12);
+    }
     return s;
   } catch { return null; }
+}
+
+function migrateGrid(g, tw, th) {
+  if (!g || (g.w === tw && g.h === th)) return g;
+  const out = makeGrid(tw, th);
+  const ox = Math.floor((tw - g.w) / 2);
+  const oy = Math.floor((th - g.h) / 2);
+  for (let y = 0; y < g.h; y++) {
+    for (let x = 0; x < g.w; x++) {
+      gridSet(out, x + ox, y + oy, g.data[y * g.w + x]);
+    }
+  }
+  return out;
 }
 
 function save() {
@@ -149,6 +169,57 @@ function participantItem(p) {
 }
 
 // ---------------- add guest overlay ----------------
+
+const HAT_LABELS = { santa: 'SANTA HAT', elf: 'ELF HAT', beanie: 'BEANIE', earmuffs: 'EARMUFFS', antlers: 'ANTLERS', crown: 'CROWN', holly: 'HOLLY' };
+const CLOTHES_LABELS = { scarf: 'SCARF', sweater: 'SWEATER', coat: 'COAT', bowtie: 'BOW TIE' };
+const EXTRA_LABELS = { snowflake: 'SNOWFLAKE', star: 'STAR', glasses: 'GLASSES' };
+const GIFT_DECOR_LABELS = { holly: 'HOLLY', star: 'STAR', tag: 'TAG', dots: 'DOTS', candy: 'CANDY', heart: 'HEART' };
+
+function chipRow(container, labelText, entries, onPick) {
+  const row = document.createElement('div');
+  row.className = 'part-row';
+  const lab = document.createElement('span');
+  lab.className = 'part-label';
+  lab.textContent = labelText;
+  row.appendChild(lab);
+  for (const [key, text] of entries) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pe-action part-chip';
+    b.textContent = text;
+    b.addEventListener('click', () => onPick(key));
+    row.appendChild(b);
+  }
+  container.appendChild(row);
+}
+
+function buildPartChips() {
+  const avatarParts = $('avatar-parts');
+  avatarParts.innerHTML = '';
+  chipRow(avatarParts, 'HATS', HAT_TYPES.map((k) => [k, HAT_LABELS[k]]), (k) => {
+    stampHat(avatarEditor.getGrid(), k, avatarEditor.color);
+    avatarEditor.render();
+    sound.playClick();
+  });
+  chipRow(avatarParts, 'OUTFITS', CLOTHES_TYPES.map((k) => [k, CLOTHES_LABELS[k]]), (k) => {
+    stampClothes(avatarEditor.getGrid(), k, avatarEditor.color);
+    avatarEditor.render();
+    sound.playClick();
+  });
+  chipRow(avatarParts, 'EXTRAS', EXTRA_TYPES.map((k) => [k, EXTRA_LABELS[k]]), (k) => {
+    stampExtra(avatarEditor.getGrid(), k, avatarEditor.color);
+    avatarEditor.render();
+    sound.playClick();
+  });
+
+  const giftParts = $('gift-parts');
+  giftParts.innerHTML = '';
+  chipRow(giftParts, 'DECOR', GIFT_DECOR_TYPES.map((k) => [k, GIFT_DECOR_LABELS[k]]), (k) => {
+    stampGiftDecor(giftEditor.getGrid(), k, giftEditor.color);
+    giftEditor.render();
+    sound.playClick();
+  });
+}
 
 function openAddOverlay() {
   $('add-overlay').hidden = false;
@@ -712,12 +783,13 @@ const santa = new SantaCorner($('santa-corner'));
 syncSantaBag();
 
 const avatarEditor = new PixelEditor($('avatar-editor'), {
-  grid: randomAvatarGrid(), scale: 22, randomize: randomAvatarGrid,
+  grid: randomAvatarGrid(), scale: 16, randomize: randomAvatarGrid,
 });
 const giftEditor = new PixelEditor($('gift-editor'), {
-  grid: randomGiftGrid(), scale: 18, randomize: randomGiftGrid,
+  grid: randomGiftGrid(), scale: 16, randomize: randomGiftGrid,
 });
 
+buildPartChips();
 wireEvents();
 showScreen(initialScreen());
 if (state.phase === 'done') startTreeScene();

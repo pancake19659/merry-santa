@@ -8,10 +8,11 @@ Wrap a gift, watch Santa's bag grow, and let the reindeer do the rest.
 
 ## What it does
 
-- **Pixel self-portrait** – paint a 12×12 avatar with a Christmas palette, mirror mode, fill tool and a *Surprise me* generator.
-- **Custom gift box** – design your own 10×10 pixel gift (random patterns: dots, stripes, snowflake, classic ribbon…).
+- **Pixel self-portrait** – paint a 16×16 avatar with a Christmas palette, mirror mode, fill tool and a *Surprise me* generator. Then stamp on festive parts: 7 hats (Santa hat, elf hat, beanie, earmuffs, antlers, crown, holly), 4 outfits (scarf, sweater, coat, bow tie) and extras (snowflake, star, glasses) – each drawn in your picked color.
+- **Custom gift box** – design your own 12×12 pixel gift with a ribbon, bow and decorations (holly, star, tag, dots, candy stripes, heart), plus random patterns.
+- **Cozy winter scene** – a snowy night landscape behind everything: layered hills, pine trees, a snowman, a little cabin with glowing windows and chimney smoke, moon and twinkling stars.
 - **Santa's corner** – a pixel Santa in the bottom-right with a gift sack: every guest you add drops one more gift into the bag (they fly in!). He bobs, chats and counts past 8 gifts with a ×N badge.
-- **Falling snow** – layered pixel snowfall with drifting wind and twinkling stars, full screen, all night long.
+- **Falling snow** – layered pixel snowfall with wind gusts, big cross-shaped flakes and snow glints, full screen, all night long.
 - **The draw** – a fair derangement: nobody can draw their own name. Tap your name to draw.
 - **Reindeer celebration** – when a gift is drawn: the box wobbles, bursts into confetti, a pixel reindeer gallops across the snow with a sparkle trail, and the gift-giver's avatar bounces in to celebrate with you.
 - **Finale** – everybody's avatars bounce under the tree with their wrapped gifts.

@@ -1,6 +1,6 @@
-// sprites.js - hand-made pixel sprites and cozy little generators
+// sprites.js - hand-made pixel sprites, stamps and cozy little generators
 
-import { makeGrid, gridFromRows, gridSet, gridGet, px, color, COLORS } from './pixel.js';
+import { makeGrid, gridFromRows, gridSet, gridGet, color, COLORS } from './pixel.js';
 
 const CHAR_MAP = {
   '.': 0,
@@ -180,8 +180,6 @@ export function drawMiniGift(ctx, ox, oy, s, bodyIdx, ribbonIdx) {
   p(0, 3, bodyIdx, 6, 4);
   // ribbon
   p(3, 2, ribbonIdx, 1, 5);
-  // shade
-  p(0, 6, 0, 6, 1);
 }
 
 export function miniGiftCanvas(bodyIdx, ribbonIdx, s = 3) {
@@ -193,111 +191,256 @@ export function miniGiftCanvas(bodyIdx, ribbonIdx, s = 3) {
   return c;
 }
 
-// ---------- avatar generator (12x12) ----------
+// ============================================================
+// avatar (16x16) with stampable hats / outfits / extras
+// ============================================================
 
-const AVATAR_W = 12;
-const AVATAR_H = 12;
+export const AVATAR_W = 16;
+export const AVATAR_H = 16;
+
+export const HAT_TYPES = ['santa', 'elf', 'beanie', 'earmuffs', 'antlers', 'crown', 'holly'];
+export const CLOTHES_TYPES = ['scarf', 'sweater', 'coat', 'bowtie'];
+export const EXTRA_TYPES = ['snowflake', 'star', 'glasses'];
 
 function rect(g, x, y, w, h, c) {
   for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) gridSet(g, xx, yy, c);
 }
 
+function clearRegion(g, x, y, w, h) { rect(g, x, y, w, h, 0); }
+
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+export function stampHat(g, type, colorIdx) {
+  const c = colorIdx || COLORS.red;
+  clearRegion(g, 0, 0, AVATAR_W, 4);
+  switch (type) {
+    case 'santa':
+      rect(g, 2, 3, 12, 1, COLORS.white);
+      rect(g, 3, 2, 10, 1, c);
+      rect(g, 5, 1, 6, 1, c);
+      rect(g, 7, 0, 3, 1, c);
+      rect(g, 10, 0, 2, 2, COLORS.white);
+      break;
+    case 'elf':
+      rect(g, 3, 3, 10, 1, COLORS.white);
+      rect(g, 4, 2, 8, 1, c);
+      rect(g, 6, 1, 5, 1, c);
+      rect(g, 8, 0, 3, 1, c);
+      gridSet(g, 10, 0, COLORS.gold);
+      break;
+    case 'beanie':
+      rect(g, 7, 0, 2, 1, c);
+      rect(g, 6, 1, 4, 1, c);
+      rect(g, 5, 2, 6, 1, c);
+      rect(g, 4, 3, 8, 1, COLORS.white);
+      break;
+    case 'earmuffs':
+      rect(g, 5, 2, 6, 1, c);
+      rect(g, 3, 4, 2, 3, c);
+      rect(g, 11, 4, 2, 3, c);
+      break;
+    case 'antlers':
+      [[5, 0], [5, 1], [5, 2], [5, 3], [4, 1], [6, 1], [4, 0], [6, 0]].forEach(([x, y]) => gridSet(g, x, y, COLORS.brown));
+      [[10, 0], [10, 1], [10, 2], [10, 3], [9, 1], [11, 1], [9, 0], [11, 0]].forEach(([x, y]) => gridSet(g, x, y, COLORS.brown));
+      break;
+    case 'crown':
+      rect(g, 4, 3, 8, 1, COLORS.gold);
+      [4, 8, 11].forEach((x) => gridSet(g, x, 2, COLORS.gold));
+      gridSet(g, 6, 3, COLORS.red);
+      gridSet(g, 9, 3, COLORS.red);
+      break;
+    case 'holly':
+      [[3, 1], [4, 0], [5, 1], [4, 1]].forEach(([x, y]) => gridSet(g, x, y, COLORS.pine));
+      [[12, 1], [11, 0], [10, 1], [11, 1]].forEach(([x, y]) => gridSet(g, x, y, COLORS.pine));
+      gridSet(g, 7, 1, COLORS.red);
+      gridSet(g, 8, 1, COLORS.red);
+      break;
+  }
+}
+
+export function stampClothes(g, type, colorIdx) {
+  const c = colorIdx || COLORS.pine;
+  clearRegion(g, 0, 10, AVATAR_W, 6);
+  switch (type) {
+    case 'scarf':
+      rect(g, 4, 10, 8, 1, c);
+      rect(g, 5, 11, 6, 1, c);
+      rect(g, 8, 12, 2, 3, c);
+      gridSet(g, 8, 15, COLORS.ink);
+      gridSet(g, 9, 15, COLORS.ink);
+      break;
+    case 'sweater':
+      rect(g, 4, 10, 8, 6, c);
+      rect(g, 3, 11, 1, 3, c);
+      rect(g, 12, 11, 1, 3, c);
+      rect(g, 4, 10, 8, 1, COLORS.white);
+      gridSet(g, 6, 12, COLORS.white);
+      gridSet(g, 9, 13, COLORS.white);
+      gridSet(g, 7, 14, COLORS.white);
+      break;
+    case 'coat':
+      rect(g, 4, 10, 8, 6, c);
+      rect(g, 3, 11, 1, 3, c);
+      rect(g, 12, 11, 1, 3, c);
+      gridSet(g, 5, 10, COLORS.white);
+      gridSet(g, 10, 10, COLORS.white);
+      rect(g, 7, 11, 1, 5, COLORS.ink);
+      gridSet(g, 7, 11, COLORS.gold);
+      gridSet(g, 7, 13, COLORS.gold);
+      gridSet(g, 7, 15, COLORS.gold);
+      break;
+    case 'bowtie':
+      rect(g, 4, 10, 3, 2, c);
+      rect(g, 9, 10, 3, 2, c);
+      rect(g, 7, 10, 2, 2, COLORS.gold);
+      break;
+  }
+}
+
+export function stampExtra(g, type, colorIdx) {
+  const c = colorIdx || COLORS.white;
+  switch (type) {
+    case 'snowflake':
+      gridSet(g, 14, 1, COLORS.white);
+      gridSet(g, 14, 3, COLORS.white);
+      gridSet(g, 13, 2, COLORS.white);
+      gridSet(g, 15, 2, COLORS.white);
+      gridSet(g, 14, 2, c);
+      break;
+    case 'star':
+      gridSet(g, 14, 1, c);
+      gridSet(g, 13, 2, c);
+      gridSet(g, 14, 2, c);
+      gridSet(g, 15, 2, c);
+      gridSet(g, 14, 3, c);
+      break;
+    case 'glasses':
+      gridSet(g, 5, 6, COLORS.ink);
+      gridSet(g, 7, 6, COLORS.ink);
+      gridSet(g, 8, 6, COLORS.ink);
+      gridSet(g, 10, 6, COLORS.ink);
+      gridSet(g, 4, 6, COLORS.ink);
+      gridSet(g, 11, 6, COLORS.ink);
+      break;
+  }
+}
 
 export function randomAvatarGrid() {
   const g = makeGrid(AVATAR_W, AVATAR_H);
   const skin = pick([COLORS.skinL, COLORS.skin, COLORS.skinS]);
-  const hatColor = pick([COLORS.red, COLORS.pine, COLORS.gold, COLORS.ice, COLORS.pink]);
   const hairColor = pick([COLORS.brown, COLORS.darkBrown, COLORS.gold, COLORS.amber, COLORS.ink]);
-  const scarfColor = pick([COLORS.red, COLORS.pine, COLORS.gold, COLORS.ice]);
-  const bodyColor = pick([COLORS.red, COLORS.pine, COLORS.night, COLORS.brown, COLORS.gold]);
-  const hatType = pick(['santa', 'beanie', 'earmuffs', 'none']);
 
-  // face
-  rect(g, 3, 3, 6, 4, skin);
-  rect(g, 3, 7, 6, 1, skin);
-  // hair sides + fringe
-  rect(g, 2, 3, 1, 4, hairColor);
-  rect(g, 9, 3, 1, 4, hairColor);
-  if (hatType === 'none') rect(g, 3, 2, 6, 1, hairColor);
+  // face + hair
+  rect(g, 5, 4, 6, 6, skin);
+  rect(g, 4, 4, 1, 5, hairColor);
+  rect(g, 11, 4, 1, 5, hairColor);
 
-  // hat
-  if (hatType === 'santa') {
-    rect(g, 4, 0, 4, 1, hatColor);
-    rect(g, 3, 1, 6, 1, hatColor);
-    rect(g, 2, 2, 8, 1, COLORS.white);
-  } else if (hatType === 'beanie') {
-    rect(g, 3, 0, 6, 2, hatColor);
-    rect(g, 2, 2, 8, 1, hatColor === COLORS.gold ? COLORS.amber : COLORS.ink);
-  } else if (hatType === 'earmuffs') {
-    rect(g, 2, 2, 8, 1, hatColor);
-    rect(g, 1, 3, 1, 3, hatColor);
-    rect(g, 10, 3, 1, 3, hatColor);
-  }
-
-  // eyes
-  gridSet(g, 4, 4, COLORS.ink);
-  gridSet(g, 7, 4, COLORS.ink);
-  // cheeks
-  gridSet(g, 3, 5, COLORS.pink);
-  gridSet(g, 8, 5, COLORS.pink);
-  // smile
-  gridSet(g, 5, 6, COLORS.ink);
+  // brows, eyes, cheeks, smile
+  gridSet(g, 6, 5, hairColor);
+  gridSet(g, 9, 5, hairColor);
   gridSet(g, 6, 6, COLORS.ink);
+  gridSet(g, 9, 6, COLORS.ink);
+  gridSet(g, 5, 7, COLORS.pink);
+  gridSet(g, 10, 7, COLORS.pink);
+  gridSet(g, 7, 8, COLORS.ink);
+  gridSet(g, 8, 8, COLORS.ink);
 
-  // scarf
-  rect(g, 3, 8, 6, 1, scarfColor);
-  rect(g, 6, 9, 2, 1, scarfColor);
-
-  // body + arms
-  rect(g, 3, 9, 6, 3, bodyColor);
-  rect(g, 2, 9, 1, 2, bodyColor);
-  rect(g, 9, 9, 1, 2, bodyColor);
-
+  stampHat(g, pick(HAT_TYPES), pick([COLORS.red, COLORS.pine, COLORS.gold, COLORS.ice, COLORS.pink]));
+  stampClothes(g, pick(CLOTHES_TYPES), pick([COLORS.red, COLORS.pine, COLORS.gold, COLORS.ice, COLORS.night, COLORS.brown]));
+  if (Math.random() < 0.35) stampExtra(g, pick(EXTRA_TYPES), pick([COLORS.white, COLORS.gold, COLORS.pink]));
   return g;
 }
 
-// ---------- gift box generator (10x10) ----------
+// ============================================================
+// gift box (12x12) with base, patterns, bow and decorations
+// ============================================================
 
-const GIFT_W = 10;
-const GIFT_H = 10;
+export const GIFT_W = 12;
+export const GIFT_H = 12;
+
+export const GIFT_DECOR_TYPES = ['holly', 'star', 'tag', 'dots', 'candy', 'heart'];
+
+function giftBase(g, base) {
+  // lid
+  rect(g, 0, 2, 12, 1, COLORS.ink);
+  rect(g, 0, 3, 1, 2, COLORS.ink);
+  rect(g, 11, 3, 1, 2, COLORS.ink);
+  rect(g, 1, 3, 10, 2, base);
+  // body
+  rect(g, 1, 5, 1, 6, COLORS.ink);
+  rect(g, 10, 5, 1, 6, COLORS.ink);
+  rect(g, 1, 11, 10, 1, COLORS.ink);
+  rect(g, 2, 5, 8, 6, base);
+}
+
+function giftPattern(g, base, kind) {
+  for (let y = 0; y < GIFT_H; y++) {
+    for (let x = 0; x < GIFT_W; x++) {
+      if (gridGet(g, x, y) !== base) continue;
+      if (kind === 'dots' && (x * 3 + y * 5) % 7 === 0) gridSet(g, x, y, COLORS.white);
+      if (kind === 'stripes' && y % 3 === 1) gridSet(g, x, y, COLORS.white);
+      if (kind === 'snow' && ((x === 3 && y >= 5 && y <= 9) || (y === 7 && x >= 2 && x <= 4))) gridSet(g, x, y, COLORS.white);
+    }
+  }
+}
+
+function giftRibbon(g, ribbon) {
+  rect(g, 5, 2, 2, 9, ribbon);
+  // bow
+  rect(g, 3, 0, 2, 1, ribbon);
+  rect(g, 7, 0, 2, 1, ribbon);
+  rect(g, 2, 1, 3, 1, ribbon);
+  rect(g, 7, 1, 3, 1, ribbon);
+  rect(g, 5, 0, 2, 2, COLORS.gold);
+}
+
+export function stampGiftDecor(g, type, colorIdx) {
+  const c = colorIdx || COLORS.white;
+  switch (type) {
+    case 'holly':
+      [[1, 4], [2, 3], [3, 4], [2, 4]].forEach(([x, y]) => gridSet(g, x, y, COLORS.pine));
+      gridSet(g, 2, 4, COLORS.red);
+      break;
+    case 'star':
+      gridSet(g, 8, 5, COLORS.gold);
+      gridSet(g, 7, 6, COLORS.gold);
+      gridSet(g, 8, 6, COLORS.gold);
+      gridSet(g, 9, 6, COLORS.gold);
+      gridSet(g, 8, 7, COLORS.gold);
+      break;
+    case 'tag':
+      gridSet(g, 10, 4, COLORS.ink);
+      rect(g, 9, 6, 2, 3, COLORS.cream);
+      gridSet(g, 9, 6, COLORS.ink);
+      break;
+    case 'dots':
+      [[2, 6], [7, 8], [3, 9], [6, 5], [2, 8]].forEach(([x, y]) => {
+        if (gridGet(g, x, y)) gridSet(g, x, y, c);
+      });
+      break;
+    case 'candy':
+      for (let y = 5; y <= 10; y++) {
+        for (let x = 2; x <= 9; x++) {
+          if (x === 5 || x === 6) continue;
+          if (gridGet(g, x, y) === 0) continue;
+          gridSet(g, x, y, (x + y) % 4 < 2 ? COLORS.white : COLORS.red);
+        }
+      }
+      break;
+    case 'heart':
+      [[2, 6], [4, 6], [2, 7], [3, 7], [4, 7], [3, 8]].forEach(([x, y]) => gridSet(g, x, y, COLORS.pink));
+      break;
+  }
+}
 
 export function randomGiftGrid() {
   const g = makeGrid(GIFT_W, GIFT_H);
   const base = pick([COLORS.red, COLORS.pine, COLORS.gold, COLORS.ice, COLORS.pink, COLORS.brown, COLORS.night]);
   const ribbon = pick([COLORS.white, COLORS.gold, COLORS.red, COLORS.pine]);
-  const pattern = pick(['plain', 'dots', 'stripes', 'snow']);
-
-  // box body
-  rect(g, 1, 3, 8, 7, base);
-  // lid
-  rect(g, 0, 2, 10, 2, base);
-
-  // pattern
-  if (pattern === 'dots') {
-    [[2, 5], [6, 5], [4, 7], [7, 8], [2, 8]].forEach(([x, y]) => {
-      if (gridGet(g, x, y) === base) gridSet(g, x, y, COLORS.white);
-    });
-  } else if (pattern === 'stripes') {
-    for (let x = 1; x < 9; x += 2) {
-      gridSet(g, x, 4, COLORS.white);
-      gridSet(g, x, 6, COLORS.white);
-      gridSet(g, x, 8, COLORS.white);
-    }
-  } else if (pattern === 'snow') {
-    // little snowflake in the middle-left of the box
-    const c = COLORS.white;
-    [[3, 5], [3, 7], [2, 6], [4, 6], [3, 6]].forEach(([x, y]) => gridSet(g, x, y, c));
-  }
-
-  // ribbon: vertical stripe + lid band
-  rect(g, 4, 2, 2, 8, ribbon);
-  // bow
-  gridSet(g, 3, 0, ribbon);
-  gridSet(g, 6, 0, ribbon);
-  gridSet(g, 4, 1, ribbon);
-  gridSet(g, 5, 1, ribbon);
-
+  giftBase(g, base);
+  giftPattern(g, base, pick(['plain', 'dots', 'stripes', 'snow']));
+  giftRibbon(g, ribbon);
+  if (Math.random() < 0.5) stampGiftDecor(g, pick(['holly', 'star']), COLORS.white);
   return g;
 }
 
@@ -310,13 +453,8 @@ export function giftPreset(name) {
     cocoa: { base: COLORS.brown, ribbon: COLORS.gold },
   };
   const { base, ribbon } = presets[name] || presets.classic;
-  rect(g, 1, 3, 8, 7, base);
-  rect(g, 0, 2, 10, 2, base);
-  rect(g, 4, 2, 2, 8, ribbon);
-  gridSet(g, 3, 0, ribbon);
-  gridSet(g, 6, 0, ribbon);
-  gridSet(g, 4, 1, ribbon);
-  gridSet(g, 5, 1, ribbon);
+  giftBase(g, base);
+  giftRibbon(g, ribbon);
   return g;
 }
 
