@@ -91,17 +91,32 @@ function drawRoom(ctx, e) {
   const W = OPENING_W;
   const H = OPENING_H;
 
-  // ---- wall ----
-  ctx.fillStyle = '#2c443c';
+  // ---- wall: warm cream paper over wooden wainscoting ----
+  ctx.fillStyle = '#e9d3b0';
   ctx.fillRect(0, 0, W, 300);
   for (let x = 0; x < W; x += 32) {
-    ctx.fillStyle = 'rgba(255,224,170,0.06)';
+    ctx.fillStyle = '#e0c69e';
     ctx.fillRect(x + 8, 0, 12, 300);
   }
-  ctx.fillStyle = '#22362f';
+  // crown moulding
+  ctx.fillStyle = '#f3e6cf';
   ctx.fillRect(0, 0, W, 10);
-  ctx.fillStyle = '#3c564c';
+  ctx.fillStyle = '#d8bd93';
   ctx.fillRect(0, 10, W, 4);
+  // wainscoting
+  ctx.fillStyle = '#6b4c33';
+  ctx.fillRect(0, 234, W, 66);
+  for (let x = 10; x < W - 10; x += 60) {
+    ctx.fillStyle = '#573c28';
+    ctx.fillRect(x, 244, 48, 50);
+    ctx.fillStyle = '#7a5535';
+    ctx.fillRect(x + 4, 248, 40, 42);
+  }
+  // chair rail
+  ctx.fillStyle = '#4a3123';
+  ctx.fillRect(0, 230, W, 6);
+  ctx.fillStyle = '#8b6844';
+  ctx.fillRect(0, 230, W, 2);
 
   // ---- floor ----
   ctx.fillStyle = '#5b4632';
@@ -123,6 +138,9 @@ function drawRoom(ctx, e) {
   // ---- christmas tree ----
   drawRoomTree(ctx, e);
 
+  // ---- bookshelf against the wall ----
+  drawBookshelf(ctx, 374, 300, e);
+
   // ---- rug ----
   ctx.fillStyle = '#7a1f26';
   ctx.fillRect(206, 316, 248, 48);
@@ -135,6 +153,12 @@ function drawRoom(ctx, e) {
   }
   ctx.fillStyle = '#e0b64f';
   for (let x = 228; x <= 440; x += 48) ctx.fillRect(x, 336, 8, 8);
+
+  // ---- armchair, sleeping cat and a framed picture ----
+  drawArmchair(ctx, 196, 300);
+  drawCat(ctx, 240, 342, e);
+  drawWallPicture(ctx, 72, 42);
+  drawWallPicture(ctx, 134, 56, true);
 
   // ---- string lights across the ceiling ----
   drawStringLights(ctx, e);
@@ -412,6 +436,148 @@ function drawStringLights(ctx, e) {
     ctx.fillRect(x + 5, y + 2, 4, 6);
     ctx.globalAlpha = 1;
   });
+}
+
+function drawBookshelf(ctx, x, baseY, e) {
+  const w = 68;
+  const h = 150;
+  const y = baseY - h;
+
+  // frame
+  ctx.fillStyle = '#3c2a1c';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#241710';
+  ctx.fillRect(x + 5, y + 6, w - 10, h - 12);
+
+  // shelves of books
+  const bookCols = ['#e63946', '#3fa96f', '#f5c542', '#9fd3e6', '#e88ab0', '#8b5e3c'];
+  const shelfY = [y + 46, y + 86, y + 126];
+  shelfY.forEach((sy, si) => {
+    let bx = x + 8;
+    let bi = si * 3;
+    while (bx < x + w - 12) {
+      const bw = 4 + ((bi * 7) % 5);
+      const bh = 18 + ((bi * 5) % 14);
+      ctx.fillStyle = bookCols[bi % bookCols.length];
+      ctx.fillRect(bx, sy - bh, bw, bh);
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fillRect(bx + bw - 1, sy - bh, 1, bh);
+      bx += bw + 1;
+      bi++;
+    }
+    ctx.fillStyle = '#4a3123';
+    ctx.fillRect(x + 5, sy, w - 10, 4);
+  });
+
+  // top board
+  ctx.fillStyle = '#4a3123';
+  ctx.fillRect(x - 3, y - 4, w + 6, 6);
+
+  // oil lamp on top
+  const lx = x + w / 2;
+  const ly = y - 4;
+  const flick = Math.sin(e * 8 + 1) > 0 ? 0 : 1;
+  ctx.fillStyle = '#b07a1f';
+  ctx.fillRect(lx - 5, ly - 6, 10, 6);
+  ctx.fillStyle = '#fff3d6';
+  ctx.fillRect(lx - 7, ly - 22, 14, 16);
+  ctx.fillStyle = '#ffe08a';
+  ctx.fillRect(lx - 5, ly - 20, 10, 12);
+  ctx.fillStyle = '#f5a623';
+  ctx.fillRect(lx - 1, ly - 25 - flick, 2, 4);
+  const gl = ctx.createRadialGradient(lx, ly - 16, 2, lx, ly - 16, 64);
+  gl.addColorStop(0, 'rgba(255,200,110,0.35)');
+  gl.addColorStop(1, 'rgba(255,200,110,0)');
+  ctx.fillStyle = gl;
+  ctx.fillRect(lx - 64, ly - 80, 128, 128);
+}
+
+function drawArmchair(ctx, x, baseY) {
+  const w = 72;
+  const h = 62;
+  const y = baseY - h;
+
+  // legs
+  ctx.fillStyle = '#3c2a1c';
+  ctx.fillRect(x + 6, baseY - 8, 6, 8);
+  ctx.fillRect(x + w - 12, baseY - 8, 6, 8);
+  // base
+  ctx.fillStyle = '#7a1f26';
+  ctx.fillRect(x + 2, baseY - 22, w - 4, 14);
+  // backrest with soft corners
+  ctx.fillStyle = '#8f1d1d';
+  ctx.fillRect(x + 10, y, w - 20, 8);
+  ctx.fillRect(x + 6, y + 8, w - 12, h - 30);
+  // inner cushion
+  ctx.fillStyle = '#a8242e';
+  ctx.fillRect(x + 12, y + 10, w - 24, 26);
+  // seat cushion
+  ctx.fillStyle = '#b02a35';
+  ctx.fillRect(x + 8, baseY - 32, w - 16, 12);
+  ctx.fillStyle = '#8f1d1d';
+  ctx.fillRect(x + 8, baseY - 21, w - 16, 3);
+  // rolled armrests
+  ctx.fillStyle = '#7a1f26';
+  ctx.fillRect(x, baseY - 36, 10, 14);
+  ctx.fillRect(x + w - 10, baseY - 36, 10, 14);
+  ctx.fillStyle = '#a8242e';
+  ctx.fillRect(x, baseY - 38, 10, 4);
+  ctx.fillRect(x + w - 10, baseY - 38, 10, 4);
+  // throw pillow
+  ctx.fillStyle = '#fff6e3';
+  ctx.fillRect(x + 20, baseY - 46, 14, 12);
+  ctx.fillStyle = '#e63946';
+  ctx.fillRect(x + 26, baseY - 42, 3, 3);
+}
+
+function drawCat(ctx, x, y, e) {
+  const breathe = Math.sin(e * 2) > 0 ? 1 : 0;
+  // curled-up orange cat
+  ctx.fillStyle = '#d98a3d';
+  ctx.fillRect(x, y, 20, 8);
+  ctx.fillRect(x + 2, y - 3, 16, 6);
+  ctx.fillRect(x + 12, y - 5 + breathe, 7, 6);
+  // ears
+  ctx.fillRect(x + 12, y - 7 + breathe, 2, 2);
+  ctx.fillRect(x + 17, y - 7 + breathe, 2, 2);
+  // stripes
+  ctx.fillStyle = '#b06a28';
+  ctx.fillRect(x + 5, y - 2, 2, 5);
+  ctx.fillRect(x + 9, y - 2, 2, 5);
+  // tail curl
+  ctx.fillStyle = '#d98a3d';
+  ctx.fillRect(x - 4, y + 2, 6, 3);
+  ctx.fillRect(x - 6, y - 2, 3, 6);
+  // closed eyes
+  ctx.fillStyle = '#221a2e';
+  ctx.fillRect(x + 14, y - 2 + breathe, 1, 1);
+  ctx.fillRect(x + 17, y - 2 + breathe, 1, 1);
+}
+
+function drawWallPicture(ctx, x, y, small = false) {
+  const w = small ? 26 : 30;
+  const h = small ? 22 : 26;
+  // frame
+  ctx.fillStyle = '#b07a1f';
+  ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+  ctx.fillStyle = '#f5c542';
+  ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  // canvas: tiny snowy evening
+  ctx.fillStyle = '#1a2748';
+  ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+  // moon
+  ctx.fillStyle = '#f4ecd2';
+  ctx.fillRect(x + w - 9, y + 5, 5, 2);
+  ctx.fillRect(x + w - 11, y + 7, 9, 4);
+  // tree
+  ctx.fillStyle = '#1d5c3e';
+  ctx.fillRect(x + Math.round(w / 2) - 1, y + 9, 2, h - 12);
+  ctx.fillRect(x + Math.round(w / 2) - 4, y + 13, 8, 2);
+  ctx.fillRect(x + Math.round(w / 2) - 6, y + 16, 12, 2);
+  ctx.fillRect(x + Math.round(w / 2) - 8, y + 19, 16, 2);
+  // snow
+  ctx.fillStyle = '#dfe9f5';
+  ctx.fillRect(x + 2, y + h - 5, w - 4, 3);
 }
 
 export function drawOpeningFrame(ctx, scene, e) {
