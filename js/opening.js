@@ -1,7 +1,7 @@
 // opening.js - the big gift-unwrapping stage, with the gift-giver as the star
 
 import { drawGrid } from './pixel.js';
-import { drawReindeer } from './sprites.js';
+import { drawReindeer, makeTreeGrid, drawMiniGift } from './sprites.js';
 
 export const OPENING_W = 640;
 export const OPENING_H = 380;
@@ -81,58 +81,284 @@ function drawHappyAvatar(ctx, grid, s, x, y, t, phase) {
   return yy;
 }
 
+// ============================================================
+// the cozy christmas living room
+// ============================================================
+
+let treeCache = null;
+
+function drawRoom(ctx, e) {
+  const W = OPENING_W;
+  const H = OPENING_H;
+
+  // ---- wall ----
+  ctx.fillStyle = '#243832';
+  ctx.fillRect(0, 0, W, 300);
+  for (let x = 0; x < W; x += 32) {
+    ctx.fillStyle = 'rgba(255,224,170,0.045)';
+    ctx.fillRect(x + 8, 0, 12, 300);
+  }
+  ctx.fillStyle = '#1a2a25';
+  ctx.fillRect(0, 0, W, 10);
+  ctx.fillStyle = '#31473f';
+  ctx.fillRect(0, 10, W, 4);
+
+  // ---- floor ----
+  ctx.fillStyle = '#5b4632';
+  ctx.fillRect(0, 300, W, H - 300);
+  ctx.fillStyle = '#4a3123';
+  for (let y = 300; y < H; y += 16) ctx.fillRect(0, y, W, 2);
+  for (let row = 0; row < 6; row++) {
+    for (let x = (row % 2) * 40; x < W; x += 80) ctx.fillRect(x, 300 + row * 16, 2, 16);
+  }
+  ctx.fillStyle = '#3c2a1c';
+  ctx.fillRect(0, 292, W, 8);
+
+  // ---- window with a snowy night outside ----
+  drawWindow(ctx, e);
+
+  // ---- fireplace ----
+  drawFireplace(ctx, e);
+
+  // ---- christmas tree ----
+  drawRoomTree(ctx, e);
+
+  // ---- rug ----
+  ctx.fillStyle = '#7a1f26';
+  ctx.fillRect(206, 316, 248, 48);
+  ctx.fillStyle = '#9d1b24';
+  ctx.fillRect(212, 322, 236, 36);
+  ctx.fillStyle = '#f5c542';
+  for (let x = 218; x <= 436; x += 24) {
+    ctx.fillRect(x, 322, 12, 3);
+    ctx.fillRect(x + 6, 355, 12, 3);
+  }
+  ctx.fillStyle = '#e0b64f';
+  for (let x = 228; x <= 440; x += 48) ctx.fillRect(x, 336, 8, 8);
+
+  // ---- string lights across the ceiling ----
+  drawStringLights(ctx, e);
+
+  // ---- warm overall glow ----
+  const glow = ctx.createRadialGradient(96, 240, 24, 96, 240, 320);
+  glow.addColorStop(0, 'rgba(255,166,80,0.16)');
+  glow.addColorStop(1, 'rgba(255,166,80,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawWindow(ctx, e) {
+  const wx = 240;
+  const wy = 44;
+  const ww = 112;
+  const wh = 116;
+
+  // frame
+  ctx.fillStyle = '#3c2a1c';
+  ctx.fillRect(wx - 8, wy - 8, ww + 16, wh + 20);
+  // night sky
+  ctx.fillStyle = '#0d1633';
+  ctx.fillRect(wx, wy, ww, wh);
+  // moon
+  ctx.fillStyle = '#f4ecd2';
+  ctx.fillRect(wx + ww - 34, wy + 14, 14, 4);
+  ctx.fillRect(wx + ww - 38, wy + 18, 22, 8);
+  ctx.fillRect(wx + ww - 34, wy + 26, 14, 4);
+  // snowy hills outside
+  ctx.fillStyle = '#dfe9f5';
+  ctx.fillRect(wx, wy + wh - 22, ww, 22);
+  ctx.fillStyle = '#c9d8f2';
+  ctx.fillRect(wx, wy + wh - 22, ww, 3);
+  // falling snow outside
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < 14; i++) {
+    const sx = wx + ((i * 31 + e * (6 + (i % 3) * 5)) % ww);
+    const sy = wy + ((i * 23 + e * (10 + (i % 4) * 6)) % wh);
+    ctx.globalAlpha = 0.7;
+    ctx.fillRect(Math.round(sx), Math.round(sy), 2, 2);
+  }
+  ctx.globalAlpha = 1;
+  // mullions
+  ctx.fillStyle = '#3c2a1c';
+  ctx.fillRect(wx + ww / 2 - 2, wy, 4, wh);
+  ctx.fillRect(wx, wy + wh / 2 - 2, ww, 4);
+  // curtain rod
+  ctx.fillStyle = '#2a1c12';
+  ctx.fillRect(wx - 24, wy - 16, ww + 48, 4);
+  // curtains
+  const curtain = (cx, dir) => {
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = i % 2 ? '#7a1f26' : '#8f1d1d';
+      ctx.fillRect(cx + dir * i * 3, wy - 12 + i * 20, 6, 26);
+    }
+    ctx.fillStyle = '#f5c542';
+    ctx.fillRect(cx + dir * 6 - (dir < 0 ? 6 : 0), wy + 58, 8, 4);
+  };
+  curtain(wx - 20, 1);
+  curtain(wx + ww + 14, -1);
+  // sill + candle
+  ctx.fillStyle = '#4a3123';
+  ctx.fillRect(wx - 12, wy + wh + 6, ww + 24, 6);
+  ctx.fillStyle = '#fffaf0';
+  ctx.fillRect(wx + 14, wy + wh - 12, 6, 18);
+  ctx.fillStyle = '#f5a623';
+  ctx.fillRect(wx + 16, wy + wh - 17 - (Math.sin(e * 9) > 0 ? 1 : 0), 2, 5);
+}
+
+function drawFireplace(ctx, e) {
+  const x = 18;
+  const w = 156;
+
+  // brick surround
+  ctx.fillStyle = '#6e4a3a';
+  ctx.fillRect(x, 128, w, 172);
+  ctx.fillStyle = '#5a3a2c';
+  for (let y = 142; y < 300; y += 14) {
+    ctx.fillRect(x, y, w, 2);
+    for (let bx = x + ((y / 14) % 2 ? 0 : 14); bx < x + w; bx += 28) ctx.fillRect(bx, y - 14, 2, 14);
+  }
+  // mantel
+  ctx.fillStyle = '#3c2a1c';
+  ctx.fillRect(x - 10, 120, w + 20, 12);
+  ctx.fillStyle = '#573c28';
+  ctx.fillRect(x - 10, 120, w + 20, 4);
+
+  // firebox
+  ctx.fillStyle = '#120d10';
+  ctx.fillRect(x + 26, 176, w - 52, 124);
+  ctx.fillRect(x + 36, 168, w - 72, 12);
+
+  // hearth
+  ctx.fillStyle = '#4d4356';
+  ctx.fillRect(x - 6, 296, w + 12, 10);
+  ctx.fillStyle = '#5a5066';
+  ctx.fillRect(x - 6, 296, w + 12, 3);
+
+  // logs
+  ctx.fillStyle = '#4a3123';
+  ctx.fillRect(x + 40, 276, 60, 10);
+  ctx.fillStyle = '#5b3f28';
+  ctx.fillRect(x + 34, 268, 72, 10);
+
+  // flames
+  const baseY = 278;
+  for (let i = 0; i < 8; i++) {
+    const fx = x + 36 + i * 10;
+    const hgt = 26 + Math.sin(e * (7 + i * 0.6) + i * 1.9) * 12 + (i % 2) * 10;
+    ctx.fillStyle = '#d94f1e';
+    ctx.fillRect(fx, baseY - hgt, 10, hgt);
+    ctx.fillStyle = '#f5a623';
+    ctx.fillRect(fx + 2, baseY - hgt * 0.72, 6, hgt * 0.72);
+    ctx.fillStyle = '#ffe08a';
+    ctx.fillRect(fx + 3, baseY - hgt * 0.4, 4, hgt * 0.4);
+  }
+  // fire glow
+  const fg = ctx.createRadialGradient(x + w / 2, 262, 8, x + w / 2, 262, 170);
+  fg.addColorStop(0, `rgba(255,150,60,${0.2 + Math.sin(e * 6) * 0.04})`);
+  fg.addColorStop(1, 'rgba(255,150,60,0)');
+  ctx.fillStyle = fg;
+  ctx.fillRect(x - 120, 130, w + 240, 250);
+
+  // embers
+  for (let i = 0; i < 6; i++) {
+    const ph = (e * 0.5 + i * 0.37) % 1;
+    const ex = x + 50 + Math.sin(e * 3 + i * 2) * 14 + i * 12;
+    const ey = 270 - ph * 90;
+    ctx.globalAlpha = (1 - ph) * 0.8;
+    ctx.fillStyle = '#ffcf6e';
+    ctx.fillRect(Math.round(ex), Math.round(ey), 2, 2);
+  }
+  ctx.globalAlpha = 1;
+
+  // garland on the mantel
+  for (let gx = x - 6; gx < x + w + 6; gx += 8) {
+    ctx.fillStyle = '#1d5c3e';
+    ctx.fillRect(gx, 116 + Math.round(Math.sin(gx * 0.3) * 3), 10, 8);
+  }
+  ctx.fillStyle = '#e63946';
+  for (let gx = x + 2; gx < x + w + 4; gx += 22) {
+    ctx.fillRect(gx, 118 + Math.round(Math.sin(gx * 0.3) * 3), 3, 3);
+  }
+
+  // stockings
+  stocking(ctx, x + 30, '#e63946');
+  stocking(ctx, x + 70, '#3fa96f');
+  stocking(ctx, x + 110, '#ffcf6e');
+
+  // candles on the mantel
+  ctx.fillStyle = '#fffaf0';
+  ctx.fillRect(x + 8, 104, 5, 16);
+  ctx.fillRect(x + w - 14, 104, 5, 16);
+  const flick = Math.sin(e * 9) > 0 ? 1 : 0;
+  ctx.fillStyle = '#f5a623';
+  ctx.fillRect(x + 10, 98 - flick, 2, 6);
+  ctx.fillRect(x + w - 12, 98 - flick, 2, 6);
+}
+
+function stocking(ctx, sx, col) {
+  ctx.fillStyle = col;
+  ctx.fillRect(sx, 132, 12, 18);
+  ctx.fillRect(sx - 4, 146, 16, 10);
+  ctx.fillStyle = '#fffaf0';
+  ctx.fillRect(sx, 132, 12, 5);
+}
+
+function drawRoomTree(ctx, e) {
+  if (!treeCache) treeCache = makeTreeGrid();
+  const s = 7;
+  const x = 512;
+  const y = 300 - treeCache.h * s;
+  drawGrid(ctx, treeCache, s, x, y);
+
+  // twinkling lights
+  const spots = [[3, 5], [10, 8], [6, 10], [9, 12], [4, 13], [8, 15], [5, 7]];
+  spots.forEach(([gx, gy], i) => {
+    const tw = 0.5 + 0.5 * Math.sin(e * 3 + i * 1.4);
+    ctx.globalAlpha = 0.5 + tw * 0.5;
+    ctx.fillStyle = ['#ffcf6e', '#e63946', '#9fd3e6', '#f5c542'][i % 4];
+    ctx.fillRect(x + gx * s, y + gy * s, 4, 4);
+  });
+  ctx.globalAlpha = 1;
+
+  // star on top
+  ctx.globalAlpha = 0.7 + 0.3 * Math.sin(e * 2.4);
+  ctx.fillStyle = '#ffe08a';
+  ctx.fillRect(x + 7 * s - 4, y - 6, 10, 4);
+  ctx.fillRect(x + 7 * s - 1, y - 9, 4, 10);
+  ctx.globalAlpha = 1;
+
+  // presents under the tree
+  drawMiniGift(ctx, x + 8, 272, 4, 7, 11);
+  drawMiniGift(ctx, x + 42, 276, 4, 9, 2);
+  drawMiniGift(ctx, x + 78, 268, 4, 11, 7);
+}
+
+function drawStringLights(ctx, e) {
+  const colors = ['#e63946', '#f5c542', '#3fa96f', '#9fd3e6', '#e88ab0'];
+  const points = [];
+  for (let x = -10; x <= 650; x += 16) {
+    const y = 14 + Math.sin((x / 650) * Math.PI) * 18;
+    points.push([x, y]);
+  }
+  ctx.fillStyle = '#2a1c12';
+  points.forEach(([x, y]) => ctx.fillRect(x, y, 16, 2));
+  points.forEach(([x, y], i) => {
+    if (i % 2) return;
+    const tw = 0.5 + 0.5 * Math.sin(e * 3 + i);
+    ctx.globalAlpha = 0.55 + tw * 0.45;
+    ctx.fillStyle = colors[Math.floor(i / 2) % colors.length];
+    ctx.fillRect(x + 5, y + 2, 4, 6);
+    ctx.globalAlpha = 1;
+  });
+}
+
 export function drawOpeningFrame(ctx, scene, e) {
   const W = OPENING_W;
   const H = OPENING_H;
   const { giver, receiver } = scene;
 
-  // --- night sky ---
-  const grad = ctx.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, '#0b132b');
-  grad.addColorStop(0.62, '#1a2748');
-  grad.addColorStop(1, '#2a3f68');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
-
-  // stars
-  for (const s of scene.stars) {
-    const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(e * s.s + s.p));
-    ctx.globalAlpha = tw * 0.8;
-    ctx.fillStyle = '#ffe9b8';
-    ctx.fillRect(Math.round(s.x), Math.round(s.y), 1, 1);
-    if (s.s > 1.1) {
-      ctx.globalAlpha = tw * 0.3;
-      ctx.fillRect(Math.round(s.x) - 1, Math.round(s.y), 3, 1);
-      ctx.fillRect(Math.round(s.x), Math.round(s.y) - 1, 1, 3);
-    }
-  }
-  ctx.globalAlpha = 1;
-
-  // moon
-  ctx.fillStyle = '#f4ecd2';
-  ctx.fillRect(556, 30, 30, 8);
-  ctx.fillRect(550, 38, 42, 14);
-  ctx.fillRect(556, 52, 30, 8);
-  ctx.fillStyle = '#d9d0b4';
-  ctx.fillRect(562, 40, 8, 8);
-  ctx.fillRect(576, 46, 6, 6);
-
-  // distant pines
-  ctx.fillStyle = '#12203d';
-  for (const [x, w, h] of [[20, 54, 84], [120, 70, 110], [420, 64, 92], [520, 80, 120]]) {
-    for (let i = 0; i < 4; i++) {
-      const lw = w * (1 - i * 0.18);
-      ctx.fillRect(x + (w - lw) / 2, GROUND - (i + 1) * (h / 5), lw, h / 5 + 2);
-    }
-  }
-
-  // snow ground
-  ctx.fillStyle = '#eef4ff';
-  ctx.fillRect(0, GROUND, W, H - GROUND);
-  ctx.fillStyle = '#c9d8f2';
-  for (let x = 0; x < W; x += 12) ctx.fillRect(x, GROUND + ((x / 12) % 2) * 2, 12, 2);
-  ctx.fillStyle = '#ffffff';
-  for (let x = 6; x < W; x += 24) ctx.fillRect(x, GROUND + 6, 8, 2);
+  // --- cozy christmas living room ---
+  drawRoom(ctx, e);
 
   // --- spotlight on the giver ---
   const giverX = 64;
@@ -212,7 +438,7 @@ export function drawOpeningFrame(ctx, scene, e) {
   if (e > 1.1 && e < 2.7) {
     const run = (e - 1.1) / 1.6;
     const rx = -70 + run * 800;
-    drawReindeer(ctx, rx, GROUND - 62, 2, e * 10, e);
+    drawReindeer(ctx, rx, GROUND - 40, 2, e * 10, e);
     for (let i = 0; i < 5; i++) {
       scene.sparkles.push({
         x: rx - 4 + Math.random() * 12,
