@@ -240,7 +240,7 @@ function drawWindow(ctx, e) {
   ctx.fillRect(wx + ww - 34, wy + 26, 14, 4);
   // a hint of northern lights outside the window
   for (let i = 0; i < 3; i++) {
-    ctx.globalAlpha = 0.1 + 0.05 * Math.sin(e * 0.8 + i);
+    ctx.globalAlpha = 0.16 + 0.06 * Math.sin(e * 0.8 + i);
     ctx.fillStyle = i === 0 ? '#5eead4' : i === 1 ? '#3fa96f' : '#9a6bd8';
     const ay = wy + 28 + i * 16 + Math.sin(e * 0.5 + i) * 4;
     for (let x = 0; x < ww; x += 4) {

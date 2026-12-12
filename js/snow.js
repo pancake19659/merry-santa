@@ -573,26 +573,39 @@ export function startSnow(canvas, { reduced = false } = {}) {
 
 function drawAurora(c, w, h, t) {
   const layers = [
-    { top: h * 0.16, amp: 24, freq: 0.01, speed: 0.16, height: 120, colors: ['rgba(63,169,111,0.18)', 'rgba(63,169,111,0.06)', 'rgba(63,169,111,0)'] },
-    { top: h * 0.1, amp: 30, freq: 0.007, speed: 0.1, height: 150, colors: ['rgba(94,234,212,0.12)', 'rgba(94,234,212,0.04)', 'rgba(94,234,212,0)'] },
-    { top: h * 0.22, amp: 16, freq: 0.014, speed: 0.22, height: 90, colors: ['rgba(154,107,216,0.09)', 'rgba(154,107,216,0.03)', 'rgba(154,107,216,0)'] },
+    { top: h * 0.2, amp: 22, freq: 0.009, speed: 0.14, height: 110, alpha: 1, hem: 'rgba(170,255,200,0.5)', colors: ['rgba(64,224,140,0.34)', 'rgba(64,224,140,0.13)', 'rgba(64,224,140,0)'] },
+    { top: h * 0.12, amp: 30, freq: 0.006, speed: 0.09, height: 150, alpha: 0.9, hem: 'rgba(180,255,240,0.4)', colors: ['rgba(94,234,212,0.24)', 'rgba(94,234,212,0.09)', 'rgba(94,234,212,0)'] },
+    { top: h * 0.25, amp: 14, freq: 0.016, speed: 0.24, height: 80, alpha: 0.8, hem: 'rgba(220,180,255,0.35)', colors: ['rgba(190,120,255,0.17)', 'rgba(190,120,255,0.06)', 'rgba(190,120,255,0)'] },
+    { top: h * 0.08, amp: 34, freq: 0.005, speed: 0.06, height: 170, alpha: 0.7, hem: 'rgba(200,255,230,0.3)', colors: ['rgba(120,255,190,0.15)', 'rgba(120,255,190,0.05)', 'rgba(120,255,190,0)'] },
   ];
   c.save();
   c.globalCompositeOperation = 'lighter';
   for (const L of layers) {
     const grad = c.createLinearGradient(0, 0, 0, L.height);
     grad.addColorStop(0, L.colors[0]);
-    grad.addColorStop(0.5, L.colors[1]);
+    grad.addColorStop(0.35, L.colors[1]);
     grad.addColorStop(1, L.colors[2]);
     c.fillStyle = grad;
     for (let x = 0; x < w; x += 8) {
+      const curtain = 0.5 + 0.5 * Math.sin(x * 0.012 + t * 0.35);
       const y = L.top
         + Math.sin(x * L.freq + t * L.speed) * L.amp
-        + Math.sin(x * L.freq * 2.6 + t * L.speed * 1.9) * L.amp * 0.35;
-      const hh = L.height * (0.6 + 0.4 * Math.sin(x * 0.004 + t * 0.05));
+        + Math.sin(x * L.freq * 2.7 + t * L.speed * 1.7) * L.amp * 0.4
+        + Math.sin(x * 0.03 + t * 0.5) * 6;
+      const hh = L.height * (0.55 + 0.45 * Math.sin(x * 0.005 + t * 0.06));
+
       c.save();
+      c.globalAlpha = L.alpha * (0.5 + 0.5 * curtain);
       c.translate(x, y);
-      c.fillRect(0, 0, 8, hh);
+      // curtain body with a thin gap so the folds read as separate rays
+      c.fillRect(0, 0, 6, hh);
+      c.restore();
+
+      // bright hem along the top edge
+      c.save();
+      c.globalAlpha = L.alpha * (0.5 + 0.5 * curtain);
+      c.fillStyle = L.hem;
+      c.fillRect(x, Math.round(y) - 1, 6, 2);
       c.restore();
     }
   }
