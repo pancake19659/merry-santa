@@ -684,7 +684,7 @@ export function drawOpeningFrame(ctx, scene, e) {
     const x = -170 + (giverX + 170) * ease;
     drawHappyAvatar(ctx, giver.avatar, giverScale, Math.round(x), giverY, e, 0);
   }
-  if (e > 1.35) {
+  if (e > 1.35 && receiver && receiver.avatar) {
     const k = Math.min(1, (e - 1.35) / 0.5);
     const ease = 1 - Math.pow(1 - k, 3);
     const x = W + 20 - (W + 20 - 470) * ease;

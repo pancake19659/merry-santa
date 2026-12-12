@@ -14,6 +14,7 @@ const ASSETS = [
   'js/editors.js',
   'js/partchips.js',
   'js/online.js',
+  'js/direct.js',
   'js/santa.js',
   'js/snow.js',
   'js/sound.js',

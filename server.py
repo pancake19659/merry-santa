@@ -18,6 +18,7 @@ from urllib.parse import urlparse
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(ROOT, 'data', 'rooms')
+GIFTS_DIR = os.path.join(ROOT, 'data', 'gifts')
 LOCK = threading.Lock()
 CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 MAX_MEMBERS = 24
@@ -25,6 +26,7 @@ MAX_BODY = 2 * 1024 * 1024  # 2 MiB
 MAX_IMAGE = 1_400_000     # ~1.4 MiB of data-url text
 
 os.makedirs(DATA_DIR, exist_ok=True)
+os.makedirs(GIFTS_DIR, exist_ok=True)
 
 
 # ---------------------------------------------------------------- storage
@@ -33,26 +35,38 @@ def room_file(code):
     return os.path.join(DATA_DIR, code + '.json')
 
 
-def load_room(code):
+def gift_file(code):
+    return os.path.join(GIFTS_DIR, code + '.json')
+
+
+def load_json(path):
     try:
-        with open(room_file(code), encoding='utf-8') as f:
+        with open(path, encoding='utf-8') as f:
             return json.load(f)
     except (OSError, ValueError):
         return None
 
 
+def save_json(path, data):
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False)
+    os.replace(tmp, path)
+
+
+def load_room(code):
+    return load_json(room_file(code))
+
+
 def save_room(room):
     room['updatedAt'] = int(time.time())
-    tmp = room_file(room['code']) + '.tmp'
-    with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump(room, f, ensure_ascii=False)
-    os.replace(tmp, room_file(room['code']))
+    save_json(room_file(room['code']), room)
 
 
 def new_code():
     while True:
         code = ''.join(secrets.choice(CODE_ALPHABET) for _ in range(6))
-        if not os.path.exists(room_file(code)):
+        if not os.path.exists(room_file(code)) and not os.path.exists(gift_file(code)):
             return code
 
 
@@ -213,6 +227,9 @@ class Handler(SimpleHTTPRequestHandler):
         m = re.match(r'^/api/rooms/([A-Z0-9]{4,8})$', path)
         if m:
             return self.get_room(m.group(1))
+        m = re.match(r'^/api/direct-gifts/([A-Z0-9]{4,8})$', path)
+        if m:
+            return self.get_direct_gift(m.group(1))
         if path == '/api/health':
             return self.send_json(200, {'ok': True})
         if path.startswith('/api/'):
@@ -233,6 +250,8 @@ class Handler(SimpleHTTPRequestHandler):
             if m.group(2) == 'exchange':
                 return self.exchange(m.group(1), body)
             return self.open_gift(m.group(1), body)
+        if path == '/api/direct-gifts':
+            return self.create_direct_gift(body)
         return self.send_json(404, {'error': 'not found'})
 
     def do_PUT(self):
@@ -385,6 +404,38 @@ class Handler(SimpleHTTPRequestHandler):
                 me['openedAt'] = int(time.time())
                 save_room(room)
         self.send_json(200, room_view(room, me))
+
+    # ---- direct gifts: one sender, one receiver, one secret link ----
+
+    def create_direct_gift(self, body):
+        name = clean_text(body.get('name'), 20)
+        gift = clean_gift(body.get('gift'))
+        avatar = clean_grid(body.get('avatar')) or {'w': 16, 'h': 16, 'data': [0] * 256}
+        if not name:
+            return self.send_json(400, {'error': 'tell them who you are first'})
+        if not gift_ready(gift):
+            return self.send_json(400, {'error': 'the gift needs a name and a box or photo'})
+        with LOCK:
+            code = new_code()
+            save_json(gift_file(code), {
+                'code': code,
+                'senderName': name,
+                'avatar': avatar,
+                'gift': gift,
+                'createdAt': int(time.time()),
+            })
+        self.send_json(200, {'code': code})
+
+    def get_direct_gift(self, code):
+        data = load_json(gift_file(code))
+        if not data:
+            return self.send_json(404, {'error': 'no gift with that code'})
+        self.send_json(200, {
+            'exists': True,
+            'senderName': data.get('senderName', 'Someone'),
+            'avatar': data.get('avatar'),
+            'gift': data.get('gift'),
+        })
 
 
 def main():

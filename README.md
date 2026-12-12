@@ -6,10 +6,11 @@ Wrap a gift, watch Santa's bag grow, and let the reindeer do the rest.
 
 ---
 
-## Two ways to play
+## Three ways to play
 
-- **Party mode** – everyone on one device. Pass the phone/tablet around, each guest registers with their avatar and gift, then each person draws and unwraps on their own page.
-- **Online rooms** – everyone on their own device. The host creates a room, guests join with the room code and a personal key. Each guest can only edit their own gift. When everybody has saved theirs, the host presses **Exchange gifts!** and all gifts swap at once. Gift photos can be uploaded too.
+- **Party mode** – everyone on one device. Pass the phone/tablet around, each guest registers with their avatar and gift, then each person draws and unwraps on their own page. After opening, a **Next** button hands the device to a random elf who hasn't opened theirs yet.
+- **Online rooms** – everyone on their own device. The host creates a room, guests join with the room code and a personal key. Each guest can only edit their own gift. When everybody has saved theirs, the host presses **Exchange gifts!** and all gifts swap at once. After opening, **Next elf →** hands the device on: the next person types their own key and keeps unwrapping. Gift photos can be uploaded too.
+- **Direct gift** – one gift for one far-away person. Wrap it, get a link, send the link: opening it drops straight into a popping gift box that unwraps into your gift. No key, the link is the gift.
 
 ## What it does
 
@@ -55,6 +56,7 @@ js/santa.js           the corner Santa and his growing gift sack
 js/snow.js            winter night scene + pixel snowfall
 js/opening.js         the gift-unwrapping stage
 js/online.js          multiplayer rooms (join, edit your gift, exchange, upload)
+js/direct.js          one gift for one person: wrap, share the link, they unwrap
 js/sound.js           chiptune sound effects + background music
 js/app.js             state, screens, the draw, personal pages, finale
 ```

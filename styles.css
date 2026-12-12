@@ -815,6 +815,70 @@ button:focus-visible, .draw-item:focus-visible, a:focus-visible {
   outline-offset: 3px;
 }
 
+/* ---------- direct gift ---------- */
+
+.direct-card { max-width: 880px; }
+
+.direct-result {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 3px dashed rgba(34, 26, 46, 0.2);
+}
+.direct-result h3 { font-size: 11px; color: var(--pine-deep); margin: 0 0 10px; }
+
+.link-copy-row { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.gift-link {
+  flex: 1;
+  min-width: 200px;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-body);
+  font-size: 20px;
+  color: var(--pine-deep);
+  background: #fffdf6;
+  border: 3px solid var(--ink);
+  box-shadow: inset 3px 3px 0 rgba(34, 26, 46, 0.1);
+  padding: 8px 12px;
+  text-decoration: underline dashed;
+  word-break: break-all;
+}
+.gift-link:hover { color: var(--red); }
+
+.direct-box-stage { text-align: center; margin-top: 20px; }
+.direct-box-canvas {
+  image-rendering: pixelated;
+  cursor: pointer;
+  max-width: 100%;
+  border: 3px solid var(--ink);
+  background: radial-gradient(circle at 50% 45%, #23345f 0%, #131c3a 75%);
+  box-shadow: 6px 6px 0 rgba(34, 26, 46, 0.18);
+  animation: box-bob 1.1s steps(2) infinite;
+}
+@keyframes box-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.direct-box-hint { font-size: 19px; color: #6e5e78; margin: 8px 0 0; }
+.direct-revealed h3 { font-size: 11px; color: var(--pine-deep); margin: 0 0 10px; }
+
+/* ---------- queue hand-off ---------- */
+
+.next-btn {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+}
+.handoff {
+  margin-top: 16px;
+  border: 3px dashed var(--ink);
+  background: #fffdf6;
+  padding: 14px;
+}
+.handoff h4 { font-family: var(--font-pixel); font-size: 10px; margin: 0 0 10px; color: var(--red); }
+.handoff-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.handoff-row .pixel-input { flex: 1; min-width: 180px; }
+.handoff-error { color: var(--red); font-size: 18px; margin: 8px 0 0; }
+
 /* ---------- opening ---------- */
 
 .opening-wrap { max-width: 700px; margin: 0 auto; }

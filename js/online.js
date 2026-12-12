@@ -4,7 +4,7 @@
 import { PixelEditor } from './editors.js';
 import { randomAvatarGrid, randomGiftGrid } from './sprites.js';
 import { buildAvatarPartChips, buildGiftPartChips } from './partchips.js';
-import { renderGrid } from './pixel.js';
+import { renderGrid, fileToDataUrl } from './pixel.js';
 
 const SESSION_KEY = 'merry-online-v1';
 
@@ -48,28 +48,6 @@ function setEditorGrid(editor, g) {
 }
 
 // shrink an uploaded photo so rooms stay little
-function fileToDataUrl(file, max = 320) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('could not read that file'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('that file is not an image'));
-      img.onload = () => {
-        const scale = Math.min(1, max / Math.max(img.width, img.height));
-        const c = document.createElement('canvas');
-        c.width = Math.max(1, Math.round(img.width * scale));
-        c.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = c.getContext('2d');
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, 0, 0, c.width, c.height);
-        resolve(c.toDataURL('image/jpeg', 0.85));
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
 
 export class OnlineMode {
   constructor({ onOpenGift }) {
@@ -80,6 +58,7 @@ export class OnlineMode {
     this.imageData = null;
     this.populatedFor = null;
     this.editing = false;
+    this.handoff = null;
     this.busy = false;
 
     this.avatarEditor = new PixelEditor($('online-avatar-editor'), {
@@ -464,6 +443,93 @@ export class OnlineMode {
       this.onOpenGift(received, Boolean(room.me.opened));
     });
     wrap.appendChild(btn);
+
+    // queue-next: hand the device to the next unopened elf
+    const unopened = room.members.filter((m) => !m.opened && !m.isMe);
+    if (unopened.length) {
+      const next = document.createElement('button');
+      next.className = 'pixel-btn btn-green next-btn';
+      next.textContent = 'Next elf →';
+      next.addEventListener('click', () => this.startHandoff(unopened));
+      wrap.appendChild(next);
+    } else if (room.members.every((m) => m.opened)) {
+      const done = document.createElement('p');
+      done.className = 'hint';
+      done.textContent = 'Every gift is open ✦ merry christmas!';
+      wrap.appendChild(done);
+    }
+
+    if (this.handoff) wrap.appendChild(this.renderHandoff());
+  }
+
+  // ---------------- handing the device to the next elf ----------------
+
+  startHandoff(unopened) {
+    const target = unopened[Math.floor(Math.random() * unopened.length)];
+    this.handoff = { id: target.id, name: target.name };
+    this.renderPhase();
+  }
+
+  renderHandoff() {
+    const box = document.createElement('div');
+    box.className = 'handoff';
+    const title = document.createElement('h4');
+    title.textContent = `Pass the device to ${this.handoff.name}`;
+    box.appendChild(title);
+
+    const hint = document.createElement('p');
+    hint.className = 'hint';
+    hint.textContent = 'They enter their own key to open their gift, then hand it on again.';
+    box.appendChild(hint);
+
+    const row = document.createElement('div');
+    row.className = 'handoff-row';
+    const input = document.createElement('input');
+    input.className = 'pixel-input';
+    input.type = 'password';
+    input.placeholder = `${this.handoff.name}'s secret key`;
+    input.autocomplete = 'off';
+    const go = document.createElement('button');
+    go.className = 'pixel-btn btn-red small-btn';
+    go.textContent = 'Open their gift ✦';
+    const error = document.createElement('p');
+    error.className = 'handoff-error';
+    error.hidden = true;
+
+    go.addEventListener('click', async () => {
+      const key = input.value.trim();
+      if (!key) { error.textContent = 'Type their key first.'; error.hidden = false; return; }
+      go.disabled = true;
+      try {
+        const view = await api(`/api/rooms/${this.session.code}`, { key });
+        if (view.me.id !== this.handoff.id) {
+          throw new Error(`that key belongs to ${view.me.name} - pass it to ${this.handoff.name} instead`);
+        }
+        this.session.key = key;
+        this.session.memberId = view.me.id;
+        saveSession(this.session);
+        this.handoff = null;
+        this.applyRoom(view);
+      } catch (err) {
+        error.textContent = err.message || String(err);
+        error.hidden = false;
+        go.disabled = false;
+      }
+    });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go.click(); });
+
+    row.append(input, go);
+    box.append(row, error);
+
+    const cancel = document.createElement('button');
+    cancel.className = 'link-btn';
+    cancel.textContent = 'cancel';
+    cancel.addEventListener('click', () => {
+      this.handoff = null;
+      this.renderPhase();
+    });
+    box.appendChild(cancel);
+    return box;
   }
 
   // ---------------- polling ----------------

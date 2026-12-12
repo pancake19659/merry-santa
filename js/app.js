@@ -8,6 +8,7 @@ import {
 } from './sprites.js';
 import { buildAvatarPartChips, buildGiftPartChips } from './partchips.js';
 import { OnlineMode } from './online.js';
+import { DirectMode } from './direct.js';
 import { PixelEditor } from './editors.js';
 import { SantaCorner } from './santa.js';
 import { createOpening } from './opening.js';
@@ -16,7 +17,7 @@ import * as sound from './sound.js';
 const STORAGE_KEY = 'merry-secret-santa-v1';
 const $ = (id) => document.getElementById(id);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SCREENS = ['home', 'setup', 'draw', 'person', 'online', 'opening', 'done'];
+const SCREENS = ['home', 'setup', 'draw', 'person', 'online', 'direct', 'opening', 'done'];
 
 // ---------------- state ----------------
 
@@ -338,6 +339,24 @@ function renderPerson() {
     replay.textContent = 'replay the unwrapping';
     replay.addEventListener('click', () => openGift(p));
     panel.appendChild(replay);
+
+    // queue mode: hand the device to the next elf in a random order
+    const unopened = state.participants.filter((q) => !q.openedGiverId);
+    const next = document.createElement('button');
+    next.className = 'pixel-btn btn-red next-btn';
+    if (unopened.length) {
+      const nxt = unopened[Math.floor(Math.random() * unopened.length)];
+      next.textContent = `Next: pass to ${nxt.name} →`;
+      next.addEventListener('click', () => openPerson(nxt.id));
+    } else {
+      next.textContent = 'All done! See the finale ✦';
+      next.addEventListener('click', () => {
+        state.phase = 'done';
+        save();
+        showScreen('done');
+      });
+    }
+    panel.appendChild(next);
   } else {
     const h3 = document.createElement('h3');
     h3.textContent = 'YOUR GIFT';
@@ -415,6 +434,18 @@ function openGiftOnline(received, isReplay) {
   });
 }
 
+function openGiftDirect(sender) {
+  openingCtx = { mode: 'direct' };
+  loadGiftImage(sender.gift).then((img) => {
+    startOpening({
+      giver: sender,
+      receiverAvatar: null,
+      gift: sender.gift,
+      giftImage: img,
+    });
+  });
+}
+
 function closeOpening() {
   if (openingCtl) { openingCtl.stop(); openingCtl = null; }
   const ctx = openingCtx || { mode: 'party' };
@@ -423,6 +454,9 @@ function closeOpening() {
     if (!ctx.isReplay) online.markOpened();
     showScreen('online');
     online.resume();
+  } else if (ctx.mode === 'direct') {
+    showScreen('direct');
+    direct.afterOpening();
   } else {
     showScreen('person');
     renderDraw();
@@ -541,6 +575,12 @@ function wireEvents() {
     sound.playClick();
   });
 
+  $('btn-direct').addEventListener('click', () => {
+    showScreen('direct');
+    direct.enter();
+    sound.playClick();
+  });
+
   $('exchange-name').addEventListener('input', (e) => {
     state.name = e.target.value;
     save();
@@ -644,6 +684,10 @@ buildAvatarPartChips($('avatar-parts'), avatarEditor);
 buildGiftPartChips($('gift-parts'), giftEditor);
 
 const online = new OnlineMode({ onOpenGift: openGiftOnline });
+const direct = new DirectMode({
+  onOpenGift: openGiftDirect,
+  onHome: () => showScreen('home'),
+});
 
 // browsers only allow sound after a gesture - start the cozy loop then
 const startAudioOnce = () => {
@@ -653,7 +697,13 @@ const startAudioOnce = () => {
 window.addEventListener('pointerdown', startAudioOnce);
 
 wireEvents();
-showScreen(initialScreen());
+const giftCode = new URLSearchParams(location.search).get('gift');
+if (giftCode) {
+  showScreen('direct');
+  direct.enter(giftCode);
+} else {
+  showScreen(initialScreen());
+}
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => { /* offline install is optional */ });

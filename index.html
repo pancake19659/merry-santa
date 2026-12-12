@@ -36,8 +36,9 @@
           <button id="btn-new" class="pixel-btn btn-red">Start an exchange</button>
           <button id="btn-continue" class="pixel-btn btn-green" hidden>Continue</button>
           <button id="btn-online" class="pixel-btn btn-green">Online rooms</button>
+          <button id="btn-direct" class="pixel-btn btn-red">Send a gift to someone</button>
         </div>
-        <p class="hero-modes">Party mode: everyone on one device · Online: each guest joins with their own key</p>
+        <p class="hero-modes">Party: everyone on one device · Rooms: each guest joins with a key · Direct: one gift for one far-away person</p>
       </div>
     </section>
 
@@ -156,6 +157,75 @@
         <div id="room-phase-exchanged" hidden>
           <div id="online-received" class="online-received"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- DIRECT GIFT -->
+    <section id="screen-direct" class="screen" hidden>
+      <div class="pixel-card direct-card" id="direct-send-view">
+        <button id="btn-direct-back" class="back-btn">← home</button>
+        <h2>Send a gift across the miles</h2>
+        <p class="hint">For someone far away you love. Wrap it, and send them the link.</p>
+
+        <label class="field-label" for="direct-name">Your name</label>
+        <input id="direct-name" class="pixel-input" maxlength="20" placeholder="Your name">
+
+        <div class="editor-grid">
+          <div class="editor-block">
+            <h3>Your pixel self</h3>
+            <div id="direct-avatar-editor"></div>
+            <div class="part-rows" id="direct-avatar-parts"></div>
+          </div>
+          <div class="editor-block">
+            <h3>The gift</h3>
+            <input id="direct-gift-name" class="pixel-input" maxlength="30" placeholder="Something warm">
+            <textarea id="direct-gift-note" class="pixel-input" maxlength="80" rows="2" placeholder="a few words from the heart"></textarea>
+            <div id="direct-gift-editor"></div>
+            <div class="part-rows" id="direct-gift-parts"></div>
+            <div class="upload-row">
+              <label class="upload-label">📷 upload a gift photo<input id="direct-gift-image" type="file" accept="image/*" hidden></label>
+              <button id="direct-btn-clear-image" class="link-btn inline-link" hidden>remove photo</button>
+            </div>
+            <div id="direct-image-preview" class="image-preview" hidden></div>
+          </div>
+        </div>
+
+        <div class="online-actions">
+          <button id="btn-direct-create" class="pixel-btn btn-red">Wrap &amp; create the link ✦</button>
+        </div>
+        <p id="direct-error" class="online-error" hidden></p>
+
+        <div id="direct-result" class="direct-result" hidden>
+          <h3>Your gift link</h3>
+          <div class="link-copy-row">
+            <a id="direct-link" class="gift-link" href="#" target="_blank" rel="noopener">…</a>
+            <button id="btn-copy-link" class="pixel-btn btn-green small-btn">copy</button>
+          </div>
+          <p class="hint">Send this link to your person. Opening it unwraps the gift.</p>
+        </div>
+
+        <button id="btn-direct-receive-toggle" class="link-btn">I have a gift code ✦</button>
+        <div id="direct-code-entry" hidden>
+          <label class="field-label" for="direct-code">Gift code</label>
+          <input id="direct-code" class="pixel-input" maxlength="6" placeholder="e.g. SANTA7" autocapitalize="characters" autocomplete="off">
+          <div class="online-actions">
+            <button id="btn-direct-go" class="pixel-btn btn-green small-btn">Find my gift</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pixel-card direct-card" id="direct-receive-view" hidden>
+        <button id="btn-direct-back2" class="back-btn">← home</button>
+        <h2>Someone far away is thinking of you</h2>
+        <p class="hint">A gift is waiting here. Tap the box to open it.</p>
+
+        <div id="direct-box-stage" class="direct-box-stage" hidden>
+          <canvas id="direct-box-canvas" width="264" height="240" class="direct-box-canvas" title="Open the gift"></canvas>
+          <p class="direct-box-hint">tap the gift box…</p>
+        </div>
+
+        <p id="direct-receive-error" class="online-error" hidden></p>
+        <div id="direct-revealed" class="direct-revealed" hidden></div>
       </div>
     </section>
 
