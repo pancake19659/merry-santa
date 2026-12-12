@@ -1,4 +1,4 @@
-// snow.js - cozy winter night: snowy landscape, little cabin, and pixel snowfall
+﻿// snow.js - cozy winter night: snowy landscape, little cabin, and pixel snowfall
 
 const U = 4; // art unit in px for the landscape
 
@@ -83,9 +83,6 @@ export function startSnow(canvas, { reduced = false } = {}) {
     hillBand(c, groundY, 132, '#16213d');
     hillBand(c, groundY, 92, '#1c2a4d');
     hillBand(c, groundY, 54, '#243559');
-
-    // a warm little town tucked onto the far hill
-    drawVillage(c, w, groundY);
 
     // foreground snow
     c.fillStyle = '#2d4270';
@@ -222,80 +219,6 @@ export function startSnow(canvas, { reduced = false } = {}) {
     [[2, -1], [6, -2], [4, 1], [8, 0]].forEach(([bx, by]) => c.fillRect(x + bx, y + by, 1, 1));
   }
 
-  function drawVillage(c, width, groundY) {
-    const houses = [
-      { fx: 0.27, w: 26, h: 15, wins: 2 },
-      { fx: 0.315, w: 18, h: 11, wins: 1 },
-      { fx: 0.352, w: 30, h: 18, wins: 2 },
-      { fx: 0.408, w: 20, h: 12, wins: 1 },
-      { fx: 0.445, w: 34, h: 21, wins: 2, steeple: true },
-      { fx: 0.505, w: 22, h: 13, wins: 1 },
-      { fx: 0.545, w: 28, h: 17, wins: 2 },
-      { fx: 0.592, w: 18, h: 10, wins: 1 },
-      { fx: 0.625, w: 26, h: 15, wins: 2 },
-      { fx: 0.668, w: 22, h: 12, wins: 1 },
-      { fx: 0.71, w: 30, h: 18, wins: 2 },
-      { fx: 0.762, w: 18, h: 11, wins: 1 },
-      { fx: 0.795, w: 24, h: 14, wins: 2 },
-    ];
-    for (const hs of houses) {
-      const x = Math.round(width * hs.fx);
-      const y = groundY + 2 - Math.floor(Math.random() * 3);
-      drawHouse(c, x, y, hs.w, hs.h, hs.wins, hs.steeple);
-    }
-  }
-
-  function drawHouse(c, x, baseY, hw, hh, wins, steeple) {
-    const roofH = Math.max(4, Math.round(hh * 0.5));
-
-    // body
-    c.fillStyle = '#101c38';
-    c.fillRect(x, baseY - hh, hw, hh);
-    c.fillStyle = '#0c1530';
-    c.fillRect(x, baseY - 2, hw, 2);
-
-    // snowy roof
-    const rw = hw + 4;
-    for (let i = 0; i < roofH; i++) {
-      const k = i / roofH;
-      const rww = Math.max(2, Math.round(rw * (1 - k * 0.82)));
-      c.fillStyle = k > 0.6 ? '#dfe9f5' : '#101c38';
-      c.fillRect(x - 2 + Math.round((rw - rww) / 2), baseY - hh - i, rww, 1);
-    }
-
-    // warm windows with a soft halo
-    for (let i = 0; i < wins; i++) {
-      const wx = x + Math.round(((i + 1) * hw) / (wins + 1)) - 1;
-      const wy = baseY - hh + Math.round(hh * 0.32);
-      c.globalAlpha = 0.16;
-      c.fillStyle = '#ffb86b';
-      c.fillRect(wx - 4, wy - 4, 10, 10);
-      c.globalAlpha = 1;
-      c.fillStyle = '#ffcf6e';
-      c.fillRect(wx, wy, 2, 2);
-      scene.windows.push({ x: wx, y: wy, w: 2, h: 2 });
-    }
-
-    // door
-    c.fillStyle = '#0a1229';
-    c.fillRect(x + Math.round(hw / 2) - 1, baseY - 4, 3, 4);
-
-    if (steeple) {
-      const tw = 8;
-      const tx = x + Math.round(hw / 2 - tw / 2);
-      c.fillStyle = '#101c38';
-      c.fillRect(tx, baseY - hh - 9, tw, 14);
-      for (let i = 0; i < 6; i++) {
-        c.fillStyle = i > 3 ? '#dfe9f5' : '#101c38';
-        c.fillRect(tx + 1 + i, baseY - hh - 15 - i, tw - 2 - i * 2, 1);
-      }
-      c.fillStyle = '#ffcf6e';
-      c.fillRect(tx + 3, baseY - hh - 7, 2, 2);
-      scene.windows.push({ x: tx + 3, y: baseY - hh - 7, w: 2, h: 2 });
-      c.fillStyle = '#f5c542';
-      c.fillRect(tx + 3, baseY - hh - 24, 2, 2);
-    }
-  }
 
   function drawPine(c, x, baseY, height, dark, snow) {
     const layers = Math.max(3, Math.round(height / 10));
