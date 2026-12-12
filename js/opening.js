@@ -92,15 +92,15 @@ function drawRoom(ctx, e) {
   const H = OPENING_H;
 
   // ---- wall ----
-  ctx.fillStyle = '#243832';
+  ctx.fillStyle = '#2c443c';
   ctx.fillRect(0, 0, W, 300);
   for (let x = 0; x < W; x += 32) {
-    ctx.fillStyle = 'rgba(255,224,170,0.045)';
+    ctx.fillStyle = 'rgba(255,224,170,0.06)';
     ctx.fillRect(x + 8, 0, 12, 300);
   }
-  ctx.fillStyle = '#1a2a25';
+  ctx.fillStyle = '#22362f';
   ctx.fillRect(0, 0, W, 10);
-  ctx.fillStyle = '#31473f';
+  ctx.fillStyle = '#3c564c';
   ctx.fillRect(0, 10, W, 4);
 
   // ---- floor ----
@@ -139,12 +139,62 @@ function drawRoom(ctx, e) {
   // ---- string lights across the ceiling ----
   drawStringLights(ctx, e);
 
+  // ---- wall sconces ----
+  drawSconce(ctx, 198, 112, e);
+  drawSconce(ctx, 442, 112, e);
+
+  // ---- pools of light on the floor ----
+  lightPool(ctx, 96, 322, 150, 28, '255,170,80', 0.28);
+  lightPool(ctx, 560, 322, 100, 20, '255,210,120', 0.18);
+  lightPool(ctx, 320, 318, 110, 16, '255,200,140', 0.12);
+
   // ---- warm overall glow ----
   const glow = ctx.createRadialGradient(96, 240, 24, 96, 240, 320);
-  glow.addColorStop(0, 'rgba(255,166,80,0.16)');
+  glow.addColorStop(0, 'rgba(255,166,80,0.24)');
   glow.addColorStop(1, 'rgba(255,166,80,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
+
+  // a soft cool moonbeam from the window keeps it from feeling flat
+  const moon = ctx.createRadialGradient(296, 100, 10, 296, 100, 200);
+  moon.addColorStop(0, 'rgba(159,211,230,0.10)');
+  moon.addColorStop(1, 'rgba(159,211,230,0)');
+  ctx.fillStyle = moon;
+  ctx.fillRect(96, 0, 400, 300);
+}
+
+function lightPool(ctx, cx, cy, rx, ry, rgb, alpha) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(1, ry / rx);
+  const gr = ctx.createRadialGradient(0, 0, 4, 0, 0, rx);
+  gr.addColorStop(0, `rgba(${rgb},${alpha})`);
+  gr.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = gr;
+  ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
+  ctx.restore();
+}
+
+function drawSconce(ctx, x, y, e) {
+  // bracket
+  ctx.fillStyle = '#3c2a1c';
+  ctx.fillRect(x - 1, y + 10, 22, 4);
+  ctx.fillRect(x + 2, y + 6, 4, 8);
+  // candle
+  ctx.fillStyle = '#fffaf0';
+  ctx.fillRect(x + 3, y - 6, 6, 14);
+  // flame
+  const fl = Math.sin(e * 10 + x) > 0 ? 0 : 1;
+  ctx.fillStyle = '#f5a623';
+  ctx.fillRect(x + 5, y - 11 - fl, 3, 6);
+  ctx.fillStyle = '#ffe08a';
+  ctx.fillRect(x + 6, y - 9 - fl, 1, 3);
+  // glow
+  const gl = ctx.createRadialGradient(x + 6, y - 6, 2, x + 6, y - 6, 64);
+  gl.addColorStop(0, 'rgba(255,190,90,0.34)');
+  gl.addColorStop(1, 'rgba(255,190,90,0)');
+  ctx.fillStyle = gl;
+  ctx.fillRect(x - 58, y - 70, 128, 128);
 }
 
 function drawWindow(ctx, e) {
@@ -253,11 +303,11 @@ function drawFireplace(ctx, e) {
     ctx.fillRect(fx + 3, baseY - hgt * 0.4, 4, hgt * 0.4);
   }
   // fire glow
-  const fg = ctx.createRadialGradient(x + w / 2, 262, 8, x + w / 2, 262, 170);
-  fg.addColorStop(0, `rgba(255,150,60,${0.2 + Math.sin(e * 6) * 0.04})`);
+  const fg = ctx.createRadialGradient(x + w / 2, 262, 8, x + w / 2, 262, 230);
+  fg.addColorStop(0, `rgba(255,150,60,${0.3 + Math.sin(e * 6) * 0.05})`);
   fg.addColorStop(1, 'rgba(255,150,60,0)');
   ctx.fillStyle = fg;
-  ctx.fillRect(x - 120, 130, w + 240, 250);
+  ctx.fillRect(x - 160, 100, w + 320, 280);
 
   // embers
   for (let i = 0; i < 6; i++) {
@@ -314,8 +364,14 @@ function drawRoomTree(ctx, e) {
   const spots = [[3, 5], [10, 8], [6, 10], [9, 12], [4, 13], [8, 15], [5, 7]];
   spots.forEach(([gx, gy], i) => {
     const tw = 0.5 + 0.5 * Math.sin(e * 3 + i * 1.4);
+    const col = ['#ffcf6e', '#e63946', '#9fd3e6', '#f5c542'][i % 4];
+    // glow
+    ctx.globalAlpha = 0.10 + tw * 0.16;
+    ctx.fillStyle = col;
+    ctx.fillRect(x + gx * s - 5, y + gy * s - 5, 14, 14);
+    // light
     ctx.globalAlpha = 0.5 + tw * 0.5;
-    ctx.fillStyle = ['#ffcf6e', '#e63946', '#9fd3e6', '#f5c542'][i % 4];
+    ctx.fillStyle = col;
     ctx.fillRect(x + gx * s, y + gy * s, 4, 4);
   });
   ctx.globalAlpha = 1;
@@ -345,8 +401,14 @@ function drawStringLights(ctx, e) {
   points.forEach(([x, y], i) => {
     if (i % 2) return;
     const tw = 0.5 + 0.5 * Math.sin(e * 3 + i);
+    const col = colors[Math.floor(i / 2) % colors.length];
+    // soft glow around the bulb
+    ctx.globalAlpha = 0.10 + tw * 0.14;
+    ctx.fillStyle = col;
+    ctx.fillRect(x, y - 4, 14, 16);
+    // the bulb itself
     ctx.globalAlpha = 0.55 + tw * 0.45;
-    ctx.fillStyle = colors[Math.floor(i / 2) % colors.length];
+    ctx.fillStyle = col;
     ctx.fillRect(x + 5, y + 2, 4, 6);
     ctx.globalAlpha = 1;
   });
