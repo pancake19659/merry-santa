@@ -15,7 +15,7 @@ Wrap a gift, watch Santa's bag grow, and let the reindeer do the rest.
 
 - **Pixel self-portrait** – paint a 16×16 avatar with a Christmas palette, mirror mode, fill tool and a *Surprise me* generator. Stamp on festive parts: **7 hairstyles** (short, bob, long, pigtails, bun, curly, braids), 7 hats (Santa hat, elf hat, beanie, earmuffs, antlers, crown, holly), 4 outfits (scarf, sweater, coat, bow tie) and extras (snowflake, star, glasses) – all drawn in your picked color.
 - **Custom gift box** – design your own 12×12 pixel gift with a ribbon, bow and decorations (holly, star, tag, dots, candy stripes, heart), plus random patterns – or upload a gift photo in online rooms.
-- **Cozy winter scene** – a snowy night landscape behind everything: layered hills and mountains, pine trees, a snowman, a detailed log cabin with glowing windows, a wreath, a lantern and chimney smoke, moon and twinkling stars.
+- **Cozy winter scene** – a snowy night landscape behind everything: layered hills and mountains, a whole little town with warm windows on the far hill, pine trees, a hopping snow bunny, a snowman, a frozen pond, holly bushes, shooting stars, a detailed log cabin with glowing windows, a wreath, a lantern and chimney smoke, moon and twinkling stars.
 - **Santa's corner** – a pixel Santa in the bottom-right with a gift sack: every guest you add drops one more gift into the bag (they fly in!). He bobs, chats and counts past 8 gifts with a ×N badge.
 - **Falling snow** – layered pixel snowfall with wind gusts, big cross-shaped flakes and snow glints.
 - **The draw** – a fair derangement: nobody can draw their own name. Each person has a personal page and unwraps their own gift on a dedicated opening stage.

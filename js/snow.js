@@ -15,6 +15,9 @@ export function startSnow(canvas, { reduced = false } = {}) {
   let raf = 0;
   let t = 0;
   let wind = 0;
+  let bunny = null;
+  let shooting = null;
+  let nextShoot = 6 + Math.random() * 6;
   let last = performance.now();
 
   const scene = { windows: [], chimney: null, groundY: 0 };
@@ -49,6 +52,9 @@ export function startSnow(canvas, { reduced = false } = {}) {
       phase: Math.random() * Math.PI * 2,
     }));
     puffs = [];
+    bunny = { x: -24, dir: 1, wait: 2.5 };
+    shooting = null;
+    nextShoot = 5 + Math.random() * 7;
   }
 
   // ---------------- static landscape ----------------
@@ -77,6 +83,9 @@ export function startSnow(canvas, { reduced = false } = {}) {
     hillBand(c, groundY, 132, '#16213d');
     hillBand(c, groundY, 92, '#1c2a4d');
     hillBand(c, groundY, 54, '#243559');
+
+    // a warm little town tucked onto the far hill
+    drawVillage(c, w, groundY);
 
     // foreground snow
     c.fillStyle = '#2d4270';
@@ -109,6 +118,16 @@ export function startSnow(canvas, { reduced = false } = {}) {
 
     // snowman next to the cabin
     drawSnowman(c, 214, groundY + 22);
+
+    // frozen pond with reeds on the right
+    scene.pond = { x: Math.round(w * 0.62), y: groundY + 20, w: 120, h: 22 };
+    drawPond(c, scene.pond);
+    drawReeds(c, scene.pond.x + scene.pond.w - 14, scene.pond.y + 10);
+    drawReeds(c, scene.pond.x - 8, scene.pond.y + 14);
+
+    // holly bushes with berries
+    drawHollyBush(c, 190, groundY + 16);
+    drawHollyBush(c, Math.round(w * 0.47), groundY + 20);
 
     // foreground drift
     c.fillStyle = '#4a689e';
@@ -163,6 +182,118 @@ export function startSnow(canvas, { reduced = false } = {}) {
       for (let x = -40 + offset; x < w + 40; x += 120) {
         c.fillRect(x, y - 4, 70, 4);
       }
+    }
+  }
+
+  function drawPond(c, pond) {
+    const { x, y, w: pw, h: ph } = pond;
+    for (let i = 0; i < ph; i++) {
+      const k = Math.sin((Math.PI * (i + 1)) / (ph + 1));
+      const half = Math.round((pw / 2) * k);
+      c.fillStyle = i < 4 ? '#5d7fb3' : '#4f6fa6';
+      c.fillRect(x + pw / 2 - half, y + i, half * 2, 1);
+    }
+    c.fillStyle = '#7d9ccb';
+    c.fillRect(x + pw / 2 - 22, y + 5, 18, 1);
+    c.fillRect(x + pw / 2 + 6, y + 9, 14, 1);
+    c.fillRect(x + pw / 2 - 12, y + 13, 10, 1);
+    // snowy bank
+    c.fillStyle = '#4a689e';
+    c.fillRect(x - 4, y + ph - 2, pw + 8, 3);
+  }
+
+  function drawReeds(c, x, y) {
+    c.fillStyle = '#2e4a3f';
+    for (let i = 0; i < 5; i++) {
+      c.fillRect(x + i * 3, y - 6 - (i % 3) * 3, 1, 6 + (i % 3) * 3);
+    }
+    c.fillStyle = '#8b5e3c';
+    c.fillRect(x + 2, y - 10, 2, 3);
+    c.fillRect(x + 8, y - 8, 2, 3);
+  }
+
+  function drawHollyBush(c, x, y) {
+    c.fillStyle = '#1d3a30';
+    [[0, 0, 10, 4], [2, -3, 6, 3], [1, -1, 8, 3]].forEach(([bx, by, bw, bh]) => c.fillRect(x + bx, y + by, bw, bh));
+    c.fillStyle = '#2e6b44';
+    c.fillRect(x + 2, y - 2, 4, 2);
+    c.fillRect(x + 5, y + 1, 3, 2);
+    c.fillStyle = '#e63946';
+    [[2, -1], [6, -2], [4, 1], [8, 0]].forEach(([bx, by]) => c.fillRect(x + bx, y + by, 1, 1));
+  }
+
+  function drawVillage(c, width, groundY) {
+    const houses = [
+      { fx: 0.27, w: 26, h: 15, wins: 2 },
+      { fx: 0.315, w: 18, h: 11, wins: 1 },
+      { fx: 0.352, w: 30, h: 18, wins: 2 },
+      { fx: 0.408, w: 20, h: 12, wins: 1 },
+      { fx: 0.445, w: 34, h: 21, wins: 2, steeple: true },
+      { fx: 0.505, w: 22, h: 13, wins: 1 },
+      { fx: 0.545, w: 28, h: 17, wins: 2 },
+      { fx: 0.592, w: 18, h: 10, wins: 1 },
+      { fx: 0.625, w: 26, h: 15, wins: 2 },
+      { fx: 0.668, w: 22, h: 12, wins: 1 },
+      { fx: 0.71, w: 30, h: 18, wins: 2 },
+      { fx: 0.762, w: 18, h: 11, wins: 1 },
+      { fx: 0.795, w: 24, h: 14, wins: 2 },
+    ];
+    for (const hs of houses) {
+      const x = Math.round(width * hs.fx);
+      const y = groundY + 2 - Math.floor(Math.random() * 3);
+      drawHouse(c, x, y, hs.w, hs.h, hs.wins, hs.steeple);
+    }
+  }
+
+  function drawHouse(c, x, baseY, hw, hh, wins, steeple) {
+    const roofH = Math.max(4, Math.round(hh * 0.5));
+
+    // body
+    c.fillStyle = '#101c38';
+    c.fillRect(x, baseY - hh, hw, hh);
+    c.fillStyle = '#0c1530';
+    c.fillRect(x, baseY - 2, hw, 2);
+
+    // snowy roof
+    const rw = hw + 4;
+    for (let i = 0; i < roofH; i++) {
+      const k = i / roofH;
+      const rww = Math.max(2, Math.round(rw * (1 - k * 0.82)));
+      c.fillStyle = k > 0.6 ? '#dfe9f5' : '#101c38';
+      c.fillRect(x - 2 + Math.round((rw - rww) / 2), baseY - hh - i, rww, 1);
+    }
+
+    // warm windows with a soft halo
+    for (let i = 0; i < wins; i++) {
+      const wx = x + Math.round(((i + 1) * hw) / (wins + 1)) - 1;
+      const wy = baseY - hh + Math.round(hh * 0.32);
+      c.globalAlpha = 0.16;
+      c.fillStyle = '#ffb86b';
+      c.fillRect(wx - 4, wy - 4, 10, 10);
+      c.globalAlpha = 1;
+      c.fillStyle = '#ffcf6e';
+      c.fillRect(wx, wy, 2, 2);
+      scene.windows.push({ x: wx, y: wy, w: 2, h: 2 });
+    }
+
+    // door
+    c.fillStyle = '#0a1229';
+    c.fillRect(x + Math.round(hw / 2) - 1, baseY - 4, 3, 4);
+
+    if (steeple) {
+      const tw = 8;
+      const tx = x + Math.round(hw / 2 - tw / 2);
+      c.fillStyle = '#101c38';
+      c.fillRect(tx, baseY - hh - 9, tw, 14);
+      for (let i = 0; i < 6; i++) {
+        c.fillStyle = i > 3 ? '#dfe9f5' : '#101c38';
+        c.fillRect(tx + 1 + i, baseY - hh - 15 - i, tw - 2 - i * 2, 1);
+      }
+      c.fillStyle = '#ffcf6e';
+      c.fillRect(tx + 3, baseY - hh - 7, 2, 2);
+      scene.windows.push({ x: tx + 3, y: baseY - hh - 7, w: 2, h: 2 });
+      c.fillStyle = '#f5c542';
+      c.fillRect(tx + 3, baseY - hh - 24, 2, 2);
     }
   }
 
@@ -434,6 +565,41 @@ export function startSnow(canvas, { reduced = false } = {}) {
     }
     ctx.globalAlpha = 1;
 
+    // a bunny hopping through the snow
+    if (bunny && !reduced) {
+      bunny.wait -= dt;
+      if (bunny.wait <= 0) {
+        bunny.x += bunny.dir * 30 * dt;
+        if (bunny.x > w + 26) bunny.x = -26;
+      }
+      const moving = bunny.wait <= 0;
+      const hop = moving ? Math.abs(Math.sin(t * 6)) * 4 : 0;
+      ctx.fillStyle = 'rgba(6,10,24,0.3)';
+      ctx.fillRect(Math.round(bunny.x) + 2, h - 8, 14, 3);
+      drawBunny(ctx, Math.round(bunny.x), Math.round(h - 12 - hop), bunny.dir);
+    }
+
+    // an occasional shooting star
+    if (!reduced) {
+      nextShoot -= dt;
+      if (!shooting && nextShoot <= 0) {
+        shooting = { x: w * (0.25 + Math.random() * 0.5), y: 30 + Math.random() * h * 0.2, life: 1 };
+        nextShoot = 9 + Math.random() * 12;
+      }
+      if (shooting) {
+        shooting.x += 150 * dt;
+        shooting.y += 55 * dt;
+        shooting.life -= dt * 0.55;
+        for (let i = 0; i < 7; i++) {
+          ctx.globalAlpha = Math.max(0, shooting.life) * (1 - i / 7);
+          ctx.fillStyle = '#ffe9b8';
+          ctx.fillRect(Math.round(shooting.x - i * 9), Math.round(shooting.y - i * 3.3), 2, 2);
+        }
+        ctx.globalAlpha = 1;
+        if (shooting.life <= 0) shooting = null;
+      }
+    }
+
     // falling snow
     for (const f of flakes) {
       f.y += f.speed * dt;
@@ -476,4 +642,25 @@ export function startSnow(canvas, { reduced = false } = {}) {
     cancelAnimationFrame(raf);
     window.removeEventListener('resize', resize);
   };
+}
+
+function drawBunny(c, x, y, dir) {
+  const rows = [
+    '...w..w...',
+    '...w..w...',
+    '..wwwwww..',
+    '.wwwwwwwew',
+    'wwwwwwwww.',
+    '.wwwwwwww.',
+    '..ww..ww..',
+  ];
+  const s = 2;
+  rows.forEach((row, ry) => {
+    [...row].forEach((ch, rx) => {
+      if (ch === '.') return;
+      const px = dir > 0 ? rx : rows[0].length - 1 - rx;
+      c.fillStyle = ch === 'e' ? '#221a2e' : '#f2f6ff';
+      c.fillRect(x + px * s, y + ry * s, s, s);
+    });
+  });
 }

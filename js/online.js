@@ -79,6 +79,7 @@ export class OnlineMode {
     this.poll = 0;
     this.imageData = null;
     this.populatedFor = null;
+    this.editing = false;
     this.busy = false;
 
     this.avatarEditor = new PixelEditor($('online-avatar-editor'), {
@@ -107,6 +108,10 @@ export class OnlineMode {
       } catch { /* clipboard may be blocked */ }
     });
     $('btn-save-gift').addEventListener('click', () => this.saveGift());
+    $('btn-edit-gift').addEventListener('click', () => {
+      this.editing = true;
+      this.renderPhase();
+    });
     $('btn-exchange').addEventListener('click', () => this.exchange());
     $('online-gift-image').addEventListener('change', (e) => this.pickImage(e));
     $('btn-clear-image').addEventListener('click', () => {
@@ -219,6 +224,7 @@ export class OnlineMode {
         key: this.session.key,
         body: { avatar: this.avatarEditor.getGrid(), gift },
       });
+      this.editing = false;
       this.applyRoom(room);
     });
   }
@@ -355,6 +361,29 @@ export class OnlineMode {
     }
   }
 
+  renderWaiters() {
+    const list = $('room-waiters');
+    list.innerHTML = '';
+    if (!this.room) return;
+    for (const m of this.room.members) {
+      const li = document.createElement('li');
+      li.className = 'waiter' + (m.ready ? ' done' : '');
+      const dot = document.createElement('span');
+      dot.className = 'waiter-dot';
+      dot.textContent = m.ready ? '✓' : '…';
+      const name = document.createElement('span');
+      name.textContent = m.name + (m.isMe ? ' (you)' : '');
+      li.append(dot, name);
+      if (m.isHost) {
+        const tag = document.createElement('span');
+        tag.className = 'room-tag host';
+        tag.textContent = 'HOST';
+        li.appendChild(tag);
+      }
+      list.appendChild(li);
+    }
+  }
+
   renderPhase() {
     const room = this.room;
     if (!room) return;
@@ -366,20 +395,30 @@ export class OnlineMode {
 
     if (lobby) {
       const me = room.me;
-      $('btn-save-gift').textContent = me.ready ? 'Update my gift ✦' : 'Save my gift ✦';
+      const showEditor = !me.ready || this.editing;
+      $('room-editor-view').hidden = !showEditor;
+      $('room-waiting-view').hidden = showEditor;
+
+      if (showEditor) {
+        $('btn-save-gift').textContent = me.ready ? 'Update my gift ✦' : 'Save my gift ✦';
+        return;
+      }
+
+      this.renderWaiters();
       const allReady = room.members.length >= 2 && room.members.every((m) => m.ready);
       const isHost = me.isHost;
       $('btn-exchange').hidden = !isHost;
       $('btn-exchange').disabled = !allReady;
       const hint = $('exchange-hint');
+      const readyCount = room.members.filter((m) => m.ready).length;
       if (isHost) {
         hint.textContent = allReady
           ? 'Everyone is ready! Exchange the gifts when you are.'
-          : `Waiting for everyone to save their gift… (${room.members.filter((m) => m.ready).length}/${room.members.length})`;
+          : `Waiting for everyone to submit… (${readyCount}/${room.members.length})`;
       } else {
         hint.textContent = allReady
           ? 'Everyone is ready! Waiting for the host to exchange…'
-          : `Waiting for everyone to save their gift… (${room.members.filter((m) => m.ready).length}/${room.members.length})`;
+          : `Waiting for everyone to submit… (${readyCount}/${room.members.length})`;
       }
       return;
     }

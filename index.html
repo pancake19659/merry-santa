@@ -113,33 +113,44 @@
         <ul id="room-members" class="room-members"></ul>
 
         <div id="room-phase-lobby">
-          <div class="editor-grid">
-            <div class="editor-block">
-              <h3>Your pixel self</h3>
-              <div id="online-avatar-editor"></div>
-              <div class="part-rows" id="online-avatar-parts"></div>
-            </div>
-            <div class="editor-block">
-              <h3>Your gift</h3>
-              <input id="online-gift-name" class="pixel-input" maxlength="30" placeholder="Warm wool socks">
-              <textarea id="online-gift-note" class="pixel-input" maxlength="80" rows="2" placeholder="why it is cozy (optional)"></textarea>
-              <div id="online-gift-editor"></div>
-              <div class="part-rows" id="online-gift-parts"></div>
-              <div class="upload-row">
-                <label class="upload-label">
-                  📷 upload a gift photo
-                  <input id="online-gift-image" type="file" accept="image/*" hidden>
-                </label>
-                <button id="btn-clear-image" class="link-btn inline-link" hidden>remove photo</button>
+          <div id="room-editor-view">
+            <div class="editor-grid">
+              <div class="editor-block">
+                <h3>Your pixel self</h3>
+                <div id="online-avatar-editor"></div>
+                <div class="part-rows" id="online-avatar-parts"></div>
               </div>
-              <div id="online-image-preview" class="image-preview" hidden></div>
+              <div class="editor-block">
+                <h3>Your gift</h3>
+                <input id="online-gift-name" class="pixel-input" maxlength="30" placeholder="Warm wool socks">
+                <textarea id="online-gift-note" class="pixel-input" maxlength="80" rows="2" placeholder="why it is cozy (optional)"></textarea>
+                <div id="online-gift-editor"></div>
+                <div class="part-rows" id="online-gift-parts"></div>
+                <div class="upload-row">
+                  <label class="upload-label">
+                    📷 upload a gift photo
+                    <input id="online-gift-image" type="file" accept="image/*" hidden>
+                  </label>
+                  <button id="btn-clear-image" class="link-btn inline-link" hidden>remove photo</button>
+                </div>
+                <div id="online-image-preview" class="image-preview" hidden></div>
+              </div>
+            </div>
+            <div class="online-actions">
+              <button id="btn-save-gift" class="pixel-btn btn-green">Save my gift ✦</button>
             </div>
           </div>
-          <div class="online-actions">
-            <button id="btn-save-gift" class="pixel-btn btn-green">Save my gift ✦</button>
-            <button id="btn-exchange" class="pixel-btn btn-red" hidden>Exchange gifts!</button>
+
+          <div id="room-waiting-view" hidden>
+            <div class="submit-banner">✓ Your gift is in Santa's bag!</div>
+            <p class="hint">Now the cozy part: waiting for the others…</p>
+            <ul id="room-waiters" class="room-waiters"></ul>
+            <div class="online-actions">
+              <button id="btn-edit-gift" class="pixel-btn btn-plain">edit my gift</button>
+              <button id="btn-exchange" class="pixel-btn btn-red" hidden>Exchange gifts!</button>
+            </div>
+            <p id="exchange-hint" class="hint"></p>
           </div>
-          <p id="exchange-hint" class="hint">Waiting for everyone to save their gift…</p>
         </div>
 
         <div id="room-phase-exchanged" hidden>
