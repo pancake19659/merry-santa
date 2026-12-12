@@ -30,7 +30,43 @@ docker run -d -p 80:3000 --name merry-santa -v merry-santa-data:/app/data merry-
 
 Mount `/app/data` on a volume so rooms and gifts survive restarts.
 
-## Option D - your own computer + a tunnel (quick demo only)
+## Option D - PythonAnywhere (free, no card)
+
+`wsgi.py` is a ready-made WSGI entry point, so the whole app runs as one Python web app with persistent disk.
+
+1. Create a free account at <https://www.pythonanywhere.com> (no card needed) and grab your API token from *Account → API token*.
+2. Upload this folder to `/home/<user>/merry-santa` (Files tab, or the API).
+3. *Web tab → Add a new web app → Manual configuration →* pick a Python version (3.10+).
+4. Point the WSGI configuration file at the app:
+
+   ```python
+   import sys
+   path = '/home/<user>/merry-santa'
+   if path not in sys.path:
+       sys.path.insert(0, path)
+   from wsgi import application
+   ```
+
+5. Reload the web app. It lives at `https://<user>.pythonanywhere.com`.
+
+## Option E - Hugging Face Spaces (static edition only)
+
+Spaces now require a payment method for Docker/Gradio SDKs; the **static** SDK still works for free. Push `index.html`, `styles.css`, `js/`, `manifest.webmanifest`, `sw.js` and the icons to a static Space and prepend this frontmatter to its README:
+
+```yaml
+---
+title: Merry Secret Santa
+emoji: 🎅
+colorFrom: red
+colorTo: green
+sdk: static
+pinned: false
+---
+```
+
+The live link is `https://<user>-<space>.static.hf.space`. Party mode and every scene work there; online rooms and shared gift links need the Python server.
+
+## Option F - your own computer + a tunnel (quick demo only)
 
 ```bash
 python server.py 3000
