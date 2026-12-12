@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Merry Secret Santa ✦ cozy pixel gift exchange</title>
+  <meta name="description" content="A cozy pixel-art Secret Santa: paint your elf avatar, wrap a pixel gift, watch Santa's bag grow and let the reindeer do the rest.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="snow" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <div class="garland" aria-hidden="true" id="garland"></div>
+    <div class="brand"><span class="brand-star">✦</span> MERRY SECRET SANTA <span class="brand-star">✦</span></div>
+    <button id="sound-toggle" class="icon-btn" aria-label="Toggle sound" title="Toggle sound">♪</button>
+  </header>
+
+  <main id="app">
+    <!-- HOME -->
+    <section id="screen-home" class="screen">
+      <div class="pixel-card hero-card">
+        <h1 class="pixel-title">Secret<br>Santa</h1>
+        <p class="subtitle">a cozy pixel gift exchange</p>
+        <p class="blurb">Wrap a gift. Watch Santa's bag grow.<br>Let the reindeer do the rest.</p>
+        <div class="hero-actions">
+          <button id="btn-new" class="pixel-btn btn-red">Start an exchange</button>
+          <button id="btn-continue" class="pixel-btn btn-green" hidden>Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETUP -->
+    <section id="screen-setup" class="screen" hidden>
+      <div class="pixel-card setup-card">
+        <label class="field-label" for="exchange-name">Exchange name</label>
+        <input id="exchange-name" class="pixel-input" maxlength="40" placeholder="The Cozy Office Party">
+
+        <div class="participants-head">
+          <h2>Guests &amp; gifts</h2>
+          <span id="participant-count" class="count-badge">0</span>
+        </div>
+        <ul id="participant-list" class="participant-list"></ul>
+        <p id="setup-hint" class="hint">Add at least 2 guests. 3 or more is merrier.</p>
+
+        <div class="setup-actions">
+          <button id="btn-add" class="pixel-btn btn-green">+ Add a guest</button>
+          <button id="btn-draw-start" class="pixel-btn btn-red" disabled>Start drawing</button>
+        </div>
+        <button id="btn-reset" class="link-btn">start over</button>
+      </div>
+    </section>
+
+    <!-- DRAW -->
+    <section id="screen-draw" class="screen" hidden>
+      <div class="pixel-card draw-card">
+        <h2>Tap your name to draw</h2>
+        <p class="hint">One gift each. No peeking… except the reindeer.</p>
+        <ul id="draw-list" class="draw-list"></ul>
+        <button id="btn-finale" class="pixel-btn btn-red" hidden>See the finale ✦</button>
+      </div>
+    </section>
+
+    <!-- DONE -->
+    <section id="screen-done" class="screen" hidden>
+      <div class="pixel-card done-card">
+        <h2>Merry Christmas!</h2>
+        <canvas id="tree-stage" width="480" height="280"></canvas>
+        <p class="hint">Everyone found a gift. Sweet dreams, little elves.</p>
+        <button id="btn-again" class="pixel-btn btn-green">Start a new exchange</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ADD GUEST OVERLAY -->
+  <div id="add-overlay" class="overlay" hidden>
+    <div class="pixel-card add-card" role="dialog" aria-modal="true" aria-labelledby="add-title">
+      <h2 id="add-title">New guest</h2>
+      <label class="field-label" for="guest-name">Name</label>
+      <input id="guest-name" class="pixel-input" maxlength="20" placeholder="Jingle Joy">
+
+      <div class="editor-grid">
+        <div class="editor-block">
+          <h3>Your pixel self</h3>
+          <div id="avatar-editor"></div>
+        </div>
+        <div class="editor-block">
+          <h3>The gift</h3>
+          <input id="gift-name" class="pixel-input" maxlength="30" placeholder="Warm wool socks">
+          <textarea id="gift-note" class="pixel-input" maxlength="80" rows="2" placeholder="why it is cozy (optional)"></textarea>
+          <div id="gift-editor"></div>
+        </div>
+      </div>
+
+      <div class="add-actions">
+        <button id="btn-add-cancel" class="pixel-btn btn-plain">Cancel</button>
+        <button id="btn-add-confirm" class="pixel-btn btn-red">Wrap it!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CELEBRATION -->
+  <div id="celebration" class="overlay" hidden>
+    <div class="celebration-card pixel-card">
+      <canvas id="celebration-stage" width="520" height="300"></canvas>
+      <p id="celebration-line" class="celebration-line"></p>
+      <button id="btn-celebration-close" class="pixel-btn btn-green">Merry Christmas!</button>
+    </div>
+  </div>
+
+  <div id="santa-corner" aria-hidden="true"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
