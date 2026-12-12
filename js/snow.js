@@ -434,6 +434,10 @@ export function startSnow(canvas, { reduced = false } = {}) {
     wind = 10 + 12 * Math.sin(t * 0.12);
 
     ctx.clearRect(0, 0, w, h);
+
+    // northern lights drifting behind the landscape
+    drawAurora(ctx, w, h, t);
+
     if (bg) ctx.drawImage(bg, 0, 0, w, h);
 
     // twinkling stars
@@ -567,8 +571,35 @@ export function startSnow(canvas, { reduced = false } = {}) {
   };
 }
 
-function drawBunny(c, x, y, dir) {
-  const rows = [
+function drawAurora(c, w, h, t) {
+  const layers = [
+    { top: h * 0.16, amp: 24, freq: 0.01, speed: 0.16, height: 120, colors: ['rgba(63,169,111,0.18)', 'rgba(63,169,111,0.06)', 'rgba(63,169,111,0)'] },
+    { top: h * 0.1, amp: 30, freq: 0.007, speed: 0.1, height: 150, colors: ['rgba(94,234,212,0.12)', 'rgba(94,234,212,0.04)', 'rgba(94,234,212,0)'] },
+    { top: h * 0.22, amp: 16, freq: 0.014, speed: 0.22, height: 90, colors: ['rgba(154,107,216,0.09)', 'rgba(154,107,216,0.03)', 'rgba(154,107,216,0)'] },
+  ];
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  for (const L of layers) {
+    const grad = c.createLinearGradient(0, 0, 0, L.height);
+    grad.addColorStop(0, L.colors[0]);
+    grad.addColorStop(0.5, L.colors[1]);
+    grad.addColorStop(1, L.colors[2]);
+    c.fillStyle = grad;
+    for (let x = 0; x < w; x += 8) {
+      const y = L.top
+        + Math.sin(x * L.freq + t * L.speed) * L.amp
+        + Math.sin(x * L.freq * 2.6 + t * L.speed * 1.9) * L.amp * 0.35;
+      const hh = L.height * (0.6 + 0.4 * Math.sin(x * 0.004 + t * 0.05));
+      c.save();
+      c.translate(x, y);
+      c.fillRect(0, 0, 8, hh);
+      c.restore();
+    }
+  }
+  c.restore();
+}
+
+function drawBunny(c, x, y, dir) {  const rows = [
     '...w..w...',
     '...w..w...',
     '..wwwwww..',

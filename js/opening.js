@@ -238,6 +238,17 @@ function drawWindow(ctx, e) {
   ctx.fillRect(wx + ww - 34, wy + 14, 14, 4);
   ctx.fillRect(wx + ww - 38, wy + 18, 22, 8);
   ctx.fillRect(wx + ww - 34, wy + 26, 14, 4);
+  // a hint of northern lights outside the window
+  for (let i = 0; i < 3; i++) {
+    ctx.globalAlpha = 0.1 + 0.05 * Math.sin(e * 0.8 + i);
+    ctx.fillStyle = i === 0 ? '#5eead4' : i === 1 ? '#3fa96f' : '#9a6bd8';
+    const ay = wy + 28 + i * 16 + Math.sin(e * 0.5 + i) * 4;
+    for (let x = 0; x < ww; x += 4) {
+      const yy = ay + Math.sin(x * 0.08 + e * 0.6 + i) * 5;
+      ctx.fillRect(wx + x, Math.round(yy), 4, Math.round(10 + Math.sin(x * 0.1 + i) * 5));
+    }
+  }
+  ctx.globalAlpha = 1;
   // snowy hills outside
   ctx.fillStyle = '#dfe9f5';
   ctx.fillRect(wx, wy + wh - 22, ww, 22);
