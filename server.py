@@ -439,7 +439,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 def main():
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 3000
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get('PORT', 3000))
     server = ThreadingHTTPServer(('0.0.0.0', port), Handler)
     print(f'Merry Secret Santa is running at http://localhost:{port}')
     try:
