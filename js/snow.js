@@ -67,13 +67,16 @@ export function startSnow(canvas, { reduced = false } = {}) {
   function drawLandscape(c) {
     const groundY = scene.groundY;
 
-    // moon (top right, away from the cabin)
+    // moon
     drawMoon(c, Math.round(w * 0.84), Math.round(Math.max(70, h * 0.16)));
 
+    // far mountains with snowy caps
+    drawMountains(c, groundY, w);
+
     // layered hills
-    hillBand(c, groundY, 150, '#16213d');
-    hillBand(c, groundY, 104, '#1c2a4d');
-    hillBand(c, groundY, 62, '#243559');
+    hillBand(c, groundY, 132, '#16213d');
+    hillBand(c, groundY, 92, '#1c2a4d');
+    hillBand(c, groundY, 54, '#243559');
 
     // foreground snow
     c.fillStyle = '#2d4270';
@@ -83,7 +86,7 @@ export function startSnow(canvas, { reduced = false } = {}) {
     c.fillStyle = '#405d92';
     c.fillRect(0, groundY + 26, w, h - groundY - 26);
 
-    // snow bumps along the hills
+    // soft snow bumps along the hill line
     c.fillStyle = '#243559';
     for (let x = -20; x < w + 20; x += 74) {
       c.fillRect(x, groundY - 6, 40, 6);
@@ -91,20 +94,21 @@ export function startSnow(canvas, { reduced = false } = {}) {
     }
 
     // cabin on the left
-    drawCabin(c, 40, groundY + 12);
+    drawCabin(c, 44, groundY + 12);
 
     // pines
-    const pineY = groundY + 14;
-    drawPine(c, 26, pineY, 34, '#1d3a30', '#dfe9f5');
-    drawPine(c, w * 0.33, pineY + 8, 46, '#1b352c', '#dfe9f5');
-    drawPine(c, w * 0.43, pineY + 2, 26, '#1d3a30', '#e8effa');
-    drawPine(c, w * 0.62, pineY + 12, 38, '#1b352c', '#dfe9f5');
+    const pineY = groundY + 16;
+    drawPine(c, Math.round(w * 0.24), pineY + 6, 40, '#1b352c', '#dfe9f5');
+    drawPine(c, Math.round(w * 0.33), pineY + 10, 52, '#173027', '#dfe9f5');
+    drawPine(c, Math.round(w * 0.42), pineY + 2, 30, '#1d3a30', '#e8effa');
+    drawPine(c, Math.round(w * 0.61), pineY + 14, 44, '#173027', '#dfe9f5');
     if (w > 720) {
-      drawPine(c, w * 0.72, pineY + 4, 22, '#1d3a30', '#e8effa');
+      drawPine(c, Math.round(w * 0.71), pineY + 6, 26, '#1d3a30', '#e8effa');
+      drawPine(c, Math.round(w * 0.78), pineY + 12, 36, '#1b352c', '#dfe9f5');
     }
 
     // snowman next to the cabin
-    drawSnowman(c, 178, groundY + 22);
+    drawSnowman(c, 214, groundY + 22);
 
     // foreground drift
     c.fillStyle = '#4a689e';
@@ -125,131 +129,219 @@ export function startSnow(canvas, { reduced = false } = {}) {
     c.fillRect(mx - 8, my - 6, 8, 8);
     c.fillRect(mx + 4, my + 6, 6, 6);
     c.fillRect(mx - 2, my + 14, 5, 5);
-    // soft halo
     c.globalAlpha = 0.08;
     c.fillStyle = '#f4ecd2';
     c.fillRect(mx - 44, my - 44, 88, 88);
     c.globalAlpha = 1;
   }
 
+  function drawMountains(c, groundY, width) {
+    const peaks = [
+      [0.08, 76], [0.22, 104], [0.38, 84], [0.52, 118], [0.66, 90], [0.8, 112], [0.93, 80],
+    ];
+    for (const [fx, ph] of peaks) {
+      const cx = Math.round(width * fx);
+      for (let i = 0; i < ph / 3; i++) {
+        const half = Math.round(i * 2.4);
+        c.fillStyle = i > ph / 3 - 6 ? '#1a2747' : '#121c36';
+        c.fillRect(cx - half, Math.round(groundY - 46 - i * 3), half * 2, 4);
+        if (i > ph / 3 - 7 && i < ph / 3 - 2) {
+          c.fillStyle = '#3a4a72';
+          c.fillRect(cx - half + 2, Math.round(groundY - 46 - i * 3), Math.max(0, half * 2 - 4), 2);
+        }
+      }
+    }
+  }
+
   function hillBand(c, groundY, height, color) {
     c.fillStyle = color;
     const layers = Math.ceil(height / 6);
     for (let i = 0; i < layers; i++) {
-      const tt = i / layers;
       const y = groundY - (i + 1) * 6;
       const offset = Math.round(Math.sin(i * 0.9) * 30);
       c.fillRect(0, y, w, 6);
-      // scallops
       for (let x = -40 + offset; x < w + 40; x += 120) {
         c.fillRect(x, y - 4, 70, 4);
       }
-      void tt;
     }
   }
 
   function drawPine(c, x, baseY, height, dark, snow) {
-    const step = 6;
-    const layers = Math.max(3, Math.floor(height / 12));
+    const layers = Math.max(3, Math.round(height / 10));
+    const step = height / (layers + 1);
+    c.fillStyle = dark;
+    c.fillRect(Math.round(x - 2), Math.round(baseY - 6), 4, 6);
     for (let i = 0; i < layers; i++) {
       const tt = i / layers;
-      const half = Math.round(((height / 2) * (0.35 + tt * 0.75)) / 2) * 2;
-      const y = baseY - height + i * step * 1.6;
+      const half = Math.round(height * 0.15 + tt * height * 0.3);
+      const y = Math.round(baseY - height + i * step * 0.92);
       c.fillStyle = dark;
-      c.fillRect(Math.round(x - half), Math.round(y), half * 2, 5);
+      c.fillRect(Math.round(x - half), y, half * 2, Math.round(step * 1.15));
+      c.fillRect(Math.round(x - half - 2), y + 2, 2, Math.round(step * 0.5));
+      c.fillRect(Math.round(x + half), y + 2, 2, Math.round(step * 0.5));
       c.fillStyle = snow;
-      c.fillRect(Math.round(x - half), Math.round(y), half * 2, 2);
+      c.fillRect(Math.round(x - half), y, half * 2, 2);
+      if (half > 7) c.fillRect(Math.round(x - half + 3), y + 2, half - 4, 1);
     }
     c.fillStyle = dark;
-    c.fillRect(Math.round(x - 2), Math.round(baseY - 8), 4, 8);
+    c.fillRect(Math.round(x - 1), Math.round(baseY - height - 4), 2, 6);
+    c.fillStyle = snow;
+    c.fillRect(Math.round(x - 1), Math.round(baseY - height - 4), 2, 2);
   }
 
   function drawSnowman(c, x, baseY) {
     const P = 3;
     const R = (px, py, pw, ph, col) => { c.fillStyle = col; c.fillRect(x + px * P, baseY + py * P, pw * P, ph * P); };
-    // bottom ball
     R(0, -3, 6, 3, '#dfe9f5');
     R(1, -4, 4, 1, '#dfe9f5');
-    // middle ball
     R(1, -7, 4, 3, '#eaf1fb');
-    // head
     R(1.5, -9, 3, 2, '#f4f8ff');
-    // eyes + mouth
     R(2, -8.5, 0.5, 0.5, '#221a2e');
     R(3.5, -8.5, 0.5, 0.5, '#221a2e');
-    // carrot
     R(2.5, -8, 1, 0.5, '#e07b39');
-    // scarf
     R(1, -7, 4, 0.7, '#e63946');
     R(3.5, -6.3, 1, 1.4, '#e63946');
-    // hat
     R(1.2, -10, 3.6, 0.5, '#221a2e');
     R(1.8, -11, 2.4, 1, '#221a2e');
-    // stick arms
     R(-1, -6.5, 2, 0.4, '#6b4c33');
     R(5, -6.5, 2, 0.4, '#6b4c33');
   }
 
+  // ---------------- the little cabin ----------------
+
   function drawCabin(c, x, baseY) {
+    // u = quarter-unit precision so every edge lands on a whole pixel (U = 4)
     const R = (ux, uy, uw, uh, col) => {
       c.fillStyle = col;
-      c.fillRect(x + ux * U, baseY + uy * U, uw * U, uh * U);
-    };
-    const line = (ux, uy, uw, col) => {
-      c.fillStyle = col;
-      c.fillRect(x + ux * U, baseY + uy * U, uw * U, 1);
+      c.fillRect(Math.round(x + ux * U), Math.round(baseY + uy * U), Math.round(uw * U), Math.round(uh * U));
     };
 
-    // body
-    R(0, -11, 20, 11, '#6b4c33');
-    for (let yy = -9; yy <= -1; yy += 2) line(0.4, yy, 19.2, '#5a3f2a');
-    R(18, -11, 2, 11, '#573c28');
+    // soft shadow
+    R(-3, -0.25, 30, 0.25, 'rgba(6,10,24,0.35)');
 
-    // roof (snowy triangle)
+    // ---- chimney (behind the roof) ----
+    R(16, -26, 3, 13, '#8b5e3c');
     for (let i = 0; i < 10; i++) {
-      const half = i + 1.4;
-      R(10 - half, -12 - i, half * 2, 1, '#e8eefc');
+      R(16, -25.5 + i, 3, 0.25, '#6e4a2e');
+      R(i % 2 ? 17 : 17.5, -25.5 + i, 0.25, 1, '#6e4a2e');
     }
-    R(-2, -12, 24, 1.2, '#dfe9f5');
-    // icicles
-    c.fillStyle = '#9fd3e6';
-    for (let ix = 0; ix < 20; ix += 3) {
-      c.fillRect(x + ix * U - 2, baseY - 12 * U + 2, 2, 4 + ((ix * 7) % 5));
+    R(15.5, -26.5, 4, 0.5, '#4a3123');
+    R(15.5, -27, 4, 0.5, '#e3ecfa');
+    scene.chimney = { x: x + 17.5 * U, y: baseY - 27 * U };
+
+    // ---- log walls ----
+    for (let i = 0; i < 9; i++) {
+      const y = -10 + i;
+      R(0, y, 22, 1, i % 2 ? '#6b4c33' : '#634529');
+      R(0, y + 0.75, 22, 0.25, '#4a3123');
+      R(0, y, 22, 0.25, '#7d5a3e');
+    }
+    // corner posts
+    R(0, -10.5, 1, 10, '#573c28');
+    R(21, -10.5, 1, 10, '#573c28');
+    R(0, -10.5, 1, 0.25, '#3f2c1c');
+    R(21, -10.5, 1, 0.25, '#3f2c1c');
+
+    // ---- stone foundation ----
+    R(-0.5, -1, 23, 1, '#4d5568');
+    R(-0.25, -0.75, 22.5, 0.25, '#697087');
+    for (let ix = 0; ix < 22; ix += 1.5) {
+      R(ix, -0.75, 0.25, 0.75, '#3a4152');
     }
 
-    // chimney
-    R(3, -21, 3, 7, '#8b5e3c');
-    R(2.6, -21.6, 3.8, 1, '#4a3123');
-    R(3, -21, 3, 0.8, '#e8eefc');
-    scene.chimney = { x: x + 4.5 * U, y: baseY - 22 * U };
+    // ---- roof (triangle: narrow at the ridge, wide at the eaves) ----
+    R(-2, -12, 26, 1, '#3f2c1c');
+    R(-2, -11.5, 26, 0.5, '#573c28');
+    for (let i = 0; i < 11; i++) {
+      const half = 13.5 - i * 1.05;
+      R(11 - half, -12 - i, half * 2, 1, '#2c405f');
+    }
+    for (let i = 0; i < 11; i++) {
+      const half = 13.5 - i * 1.05;
+      const snowH = i < 7 ? 1 : 0.75;
+      R(11 - half, -12 - i, half * 2, snowH, '#e3ecfa');
+      if (i >= 4 && i % 3 === 0) R(11 - half + 2, -12 - i + snowH, 2, 0.5, '#d5e3f5');
+      if (i % 2 === 0) R(11 + half - 2.5, -12 - i + snowH, 1.5, 0.25, '#cfdff2');
+    }
+    R(9.5, -22.5, 3, 1, '#eef4fc'); // ridge puff
 
-    // windows
-    const win = (wx) => {
-      R(wx, -8, 4, 4, '#ffd27a');
-      R(wx + 1.6, -8, 0.8, 4, '#5a3f2a');
-      R(wx, -6.4, 4, 0.8, '#5a3f2a');
-      R(wx - 0.6, -8.6, 5.2, 1.2, '#4a3123');
-      R(wx - 0.6, -4.6, 5.2, 0.6, '#4a3123');
+    // icicles under the eaves
+    for (let ix = -1.5; ix < 25; ix += 2.5) {
+      const len = 0.75 + (Math.abs(Math.sin(ix * 2.1)) * 1.5);
+      R(ix, -11, 0.25, len, '#9fd3e6');
+    }
+
+    // ---- windows ----
+    const window = (wx) => {
+      const wy = -9;
+      R(wx, wy, 4, 4, '#ffd27a');
+      R(wx + 1.75, wy, 0.5, 4, '#4a3123');
+      R(wx, wy + 1.75, 4, 0.5, '#4a3123');
+      R(wx - 0.5, wy - 0.5, 5, 0.5, '#3f2c1c');
+      R(wx - 0.5, wy, 0.5, 4, '#3f2c1c');
+      R(wx + 4, wy, 0.5, 4, '#3f2c1c');
+      R(wx - 0.75, wy + 4, 5.5, 0.5, '#3f2c1c');
+      R(wx - 0.75, wy + 4, 5.5, 0.25, '#e3ecfa');
       // curtains
-      R(wx, -8, 1, 1.4, '#e63946');
-      R(wx + 3, -8, 1, 1.4, '#e63946');
-      scene.windows.push({ x: x + wx * U, y: baseY - 8 * U, w: 4 * U, h: 4 * U });
+      R(wx, wy, 0.75, 1.5, '#e63946');
+      R(wx + 3.25, wy, 0.75, 1.5, '#e63946');
+      scene.windows.push({ x: x + wx * U, y: baseY + wy * U, w: 4 * U, h: 4 * U });
     };
-    win(3);
-    win(13);
+    window(2);
+    window(16);
 
-    // door
-    R(8, -8, 4, 8, '#4a3123');
-    R(8.6, -7.4, 2.8, 7.4, '#6b4c33');
-    c.fillStyle = '#f5c542';
-    c.fillRect(x + 10.6 * U, baseY - 4 * U, 2, 2);
+    // ---- door ----
+    R(8.5, -8.5, 5, 8.5, '#3f2c1c');
+    R(9, -8, 4, 8, '#6e4a2e');
+    for (let i = 1; i < 4; i++) R(9 + i, -8, 0.25, 8, '#573c28');
+    R(9, -8, 4, 0.25, '#7d5a3e');
+    // little door window
+    R(10.25, -6.5, 1.5, 1.5, '#ffd27a');
+    R(10.25, -6.5, 1.5, 0.25, '#3f2c1c');
+    R(10.9, -6.5, 0.25, 1.5, '#3f2c1c');
+    // knob
+    R(12.5, -3.75, 0.5, 0.5, '#f5c542');
     // wreath
-    R(9.2, -7.2, 2, 2, '#2e6b44');
-    R(9.8, -6.8, 0.8, 0.8, '#e63946');
+    R(10.5, -4.5, 2, 0.5, '#2e6b44');
+    R(10.5, -2.75, 2, 0.5, '#2e6b44');
+    R(10, -4.25, 0.5, 1.5, '#2e6b44');
+    R(12.5, -4.25, 0.5, 1.5, '#2e6b44');
+    R(11, -5, 0.25, 0.25, '#e63946');
+    R(11.75, -5, 0.25, 0.25, '#e63946');
+    R(11, -2.75, 1, 0.5, '#e63946');
 
-    // snow on the ground around the cabin
-    c.fillStyle = '#4a689e';
-    c.fillRect(x - 14, baseY - 4, 20 * U, 6);
+    // ---- porch + lantern ----
+    R(8, -0.25, 6, 0.5, '#9aa5bd');
+    R(8.25, 0, 5.5, 0.5, '#7c879f');
+    R(14, -6.5, 0.5, 6, '#3f2c1c');
+    R(13.5, -7.5, 1.5, 1, '#ffd27a');
+    R(13.25, -7.75, 2, 0.25, '#3f2c1c');
+    scene.windows.push({ x: x + 13.5 * U, y: baseY - 7.5 * U, w: 1.5 * U, h: 1 * U });
+
+    // ---- stepping stones ----
+    [[10.5, 1.1], [9.7, 2.3], [10.9, 3.5], [9.9, 4.7]].forEach(([sx, sy]) => {
+      R(sx, sy, 2, 0.6, '#c9d8f2');
+      R(sx + 0.25, sy + 0.15, 1.5, 0.3, '#aebfd8');
+    });
+
+    // ---- fence ----
+    for (let fx = -15; fx < -2; fx += 3) {
+      R(fx, -3.5, 1, 3.5, '#573c28');
+      R(fx - 0.25, -3.75, 1.5, 0.5, '#e3ecfa');
+    }
+    R(-15, -2.5, 13, 0.5, '#4a3123');
+    R(-15, -1.25, 13, 0.5, '#4a3123');
+    for (let fx = 24; fx < 34; fx += 3) {
+      R(fx, -3.5, 1, 3.5, '#573c28');
+      R(fx - 0.25, -3.75, 1.5, 0.5, '#e3ecfa');
+    }
+    R(24, -2.5, 10, 0.5, '#4a3123');
+    R(24, -1.25, 10, 0.5, '#4a3123');
+
+    // snow drift against the walls
+    R(-2, -0.75, 26, 0.75, '#4a689e');
+    R(-1, -1, 6, 0.75, '#527099');
+    R(18, -1, 6, 0.75, '#527099');
   }
 
   // ---------------- dynamic bits ----------------
@@ -287,7 +379,6 @@ export function startSnow(canvas, { reduced = false } = {}) {
     t += dt;
     wind = 10 + 12 * Math.sin(t * 0.12);
 
-    // baked landscape
     ctx.clearRect(0, 0, w, h);
     if (bg) ctx.drawImage(bg, 0, 0, w, h);
 
@@ -307,10 +398,10 @@ export function startSnow(canvas, { reduced = false } = {}) {
 
     // warm window glow
     for (const win of scene.windows) {
-      const pulse = 0.09 + 0.05 * Math.sin(t * 2.2 + win.x * 0.05);
+      const pulse = 0.10 + 0.05 * Math.sin(t * 2.2 + win.x * 0.05);
       ctx.globalAlpha = pulse;
       ctx.fillStyle = '#ffd27a';
-      ctx.fillRect(win.x - U * 2, win.y - U * 2, win.w + U * 4, win.h + U * 4);
+      ctx.fillRect(win.x - 8, win.y - 8, win.w + 16, win.h + 16);
     }
     ctx.globalAlpha = 1;
 

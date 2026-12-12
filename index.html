@@ -5,7 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Merry Secret Santa ✦ cozy pixel gift exchange</title>
   <meta name="description" content="A cozy pixel-art Secret Santa: paint your elf avatar, wrap a pixel gift, watch Santa's bag grow and let the reindeer do the rest.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+  <meta name="theme-color" content="#0a1026">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Secret Santa">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
@@ -30,7 +35,9 @@
         <div class="hero-actions">
           <button id="btn-new" class="pixel-btn btn-red">Start an exchange</button>
           <button id="btn-continue" class="pixel-btn btn-green" hidden>Continue</button>
+          <button id="btn-online" class="pixel-btn btn-green">Online rooms</button>
         </div>
+        <p class="hero-modes">Party mode: everyone on one device · Online: each guest joins with their own key</p>
       </div>
     </section>
 
@@ -58,10 +65,130 @@
     <!-- DRAW -->
     <section id="screen-draw" class="screen" hidden>
       <div class="pixel-card draw-card">
-        <h2>Tap your name to draw</h2>
+        <h2>Tap your name</h2>
         <p class="hint">One gift each. No peeking… except the reindeer.</p>
+        <div class="progress-row">
+          <div class="progress-bar" id="draw-progress-bar"><span id="draw-progress-fill"></span></div>
+          <span id="draw-progress-label" class="progress-label">0 / 3 opened</span>
+        </div>
         <ul id="draw-list" class="draw-list"></ul>
         <button id="btn-finale" class="pixel-btn btn-red" hidden>See the finale ✦</button>
+      </div>
+    </section>
+
+    <!-- ONLINE ROOMS -->
+    <section id="screen-online" class="screen" hidden>
+      <div id="online-lobby" class="pixel-card online-card">
+        <h2>Online gift exchange</h2>
+        <p class="hint">Everyone joins from their own device with a personal key. Only the host can exchange the gifts.</p>
+
+        <label class="field-label" for="online-code">Room code <span class="muted">(leave empty to create a new room)</span></label>
+        <input id="online-code" class="pixel-input" placeholder="e.g. SANTA7" maxlength="6" autocapitalize="characters" autocomplete="off">
+
+        <label class="field-label" for="online-name">Your name</label>
+        <input id="online-name" class="pixel-input" maxlength="20" placeholder="Jingle Joy">
+
+        <label class="field-label" for="online-key">Your secret key <span class="muted">(you'll need it to come back)</span></label>
+        <input id="online-key" class="pixel-input" type="password" maxlength="40" placeholder="a word only you know" autocomplete="off">
+
+        <div class="online-actions">
+          <button id="btn-online-create" class="pixel-btn btn-red">Create a room</button>
+          <button id="btn-online-join" class="pixel-btn btn-green">Join a room</button>
+        </div>
+        <p id="online-error" class="online-error" hidden></p>
+      </div>
+
+      <div id="online-room" class="pixel-card online-card" hidden>
+        <div class="room-head">
+          <div>
+            <div class="room-code-label">ROOM CODE</div>
+            <div id="room-code" class="room-code">SANTA7</div>
+          </div>
+          <div class="room-head-actions">
+            <button id="btn-copy-code" class="pixel-btn btn-plain small-btn">copy code</button>
+            <button id="btn-leave-room" class="pixel-btn btn-plain small-btn">leave</button>
+          </div>
+        </div>
+
+        <ul id="room-members" class="room-members"></ul>
+
+        <div id="room-phase-lobby">
+          <div class="editor-grid">
+            <div class="editor-block">
+              <h3>Your pixel self</h3>
+              <div id="online-avatar-editor"></div>
+              <div class="part-rows" id="online-avatar-parts"></div>
+            </div>
+            <div class="editor-block">
+              <h3>Your gift</h3>
+              <input id="online-gift-name" class="pixel-input" maxlength="30" placeholder="Warm wool socks">
+              <textarea id="online-gift-note" class="pixel-input" maxlength="80" rows="2" placeholder="why it is cozy (optional)"></textarea>
+              <div id="online-gift-editor"></div>
+              <div class="part-rows" id="online-gift-parts"></div>
+              <div class="upload-row">
+                <label class="upload-label">
+                  📷 upload a gift photo
+                  <input id="online-gift-image" type="file" accept="image/*" hidden>
+                </label>
+                <button id="btn-clear-image" class="link-btn inline-link" hidden>remove photo</button>
+              </div>
+              <div id="online-image-preview" class="image-preview" hidden></div>
+            </div>
+          </div>
+          <div class="online-actions">
+            <button id="btn-save-gift" class="pixel-btn btn-green">Save my gift ✦</button>
+            <button id="btn-exchange" class="pixel-btn btn-red" hidden>Exchange gifts!</button>
+          </div>
+          <p id="exchange-hint" class="hint">Waiting for everyone to save their gift…</p>
+        </div>
+
+        <div id="room-phase-exchanged" hidden>
+          <div id="online-received" class="online-received"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERSON -->
+    <section id="screen-person" class="screen" hidden>
+      <div class="pixel-card person-card">
+        <button id="btn-person-back" class="back-btn">← all guests</button>
+        <div class="person-head">
+          <canvas id="person-avatar" class="person-avatar"></canvas>
+          <div class="person-id">
+            <h2 id="person-name">Name</h2>
+            <p id="person-sub" class="hint"></p>
+          </div>
+        </div>
+
+        <div class="person-panels">
+          <div class="person-panel">
+            <h3>YOU BROUGHT</h3>
+            <div class="person-gift-row">
+              <canvas id="person-brought-box"></canvas>
+              <div>
+                <div id="person-brought-name" class="person-gift-name"></div>
+                <div id="person-brought-note" class="person-gift-note"></div>
+              </div>
+            </div>
+          </div>
+          <div class="person-panel" id="person-received-panel"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OPENING -->
+    <section id="screen-opening" class="screen" hidden>
+      <div class="opening-wrap">
+        <div class="opening-stage-wrap">
+          <canvas id="opening-stage" width="640" height="380"></canvas>
+        </div>
+        <div class="opening-copy pixel-card">
+          <p class="opening-kicker">A GIFT FOR YOU FROM</p>
+          <h2 id="opening-giver" class="opening-giver">Someone</h2>
+          <p id="opening-gift" class="opening-gift"></p>
+          <p id="opening-note" class="opening-note"></p>
+          <button id="btn-opening-close" class="pixel-btn btn-green" hidden>Thank you! ✦</button>
+        </div>
       </div>
     </section>
 
@@ -102,15 +229,6 @@
         <button id="btn-add-cancel" class="pixel-btn btn-plain">Cancel</button>
         <button id="btn-add-confirm" class="pixel-btn btn-red">Wrap it!</button>
       </div>
-    </div>
-  </div>
-
-  <!-- CELEBRATION -->
-  <div id="celebration" class="overlay" hidden>
-    <div class="celebration-card pixel-card">
-      <canvas id="celebration-stage" width="520" height="300"></canvas>
-      <p id="celebration-line" class="celebration-line"></p>
-      <button id="btn-celebration-close" class="pixel-btn btn-green">Merry Christmas!</button>
     </div>
   </div>
 

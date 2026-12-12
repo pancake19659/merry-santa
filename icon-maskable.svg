@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#0a1026"/>
+  <!-- safe zone: art kept inside the middle 60% for maskable icons -->
+  <rect x="22" y="16" width="9" height="9" fill="#f5c542"/>
+  <rect x="33" y="16" width="9" height="9" fill="#f5c542"/>
+  <rect x="28" y="15" width="3" height="3" fill="#f5c542"/>
+  <rect x="29" y="19" width="6" height="6" fill="#b07a1f"/>
+  <rect x="14" y="25" width="36" height="9" fill="#e63946"/>
+  <rect x="14" y="32" width="36" height="2" fill="#94161f"/>
+  <rect x="17" y="34" width="30" height="18" fill="#e63946"/>
+  <rect x="17" y="50" width="30" height="2" fill="#94161f"/>
+  <rect x="28" y="25" width="8" height="27" fill="#f5c542"/>
+  <rect x="32" y="25" width="4" height="27" fill="#b07a1f"/>
+</svg>

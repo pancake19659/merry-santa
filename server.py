@@ -1,0 +1,401 @@
+#!/usr/bin/env python3
+"""Merry Secret Santa server.
+
+Serves the static app and a tiny JSON room API for the online gift exchange.
+Standard library only: run with  python server.py [port]
+"""
+
+import hashlib
+import json
+import os
+import re
+import secrets
+import sys
+import threading
+import time
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(ROOT, 'data', 'rooms')
+LOCK = threading.Lock()
+CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+MAX_MEMBERS = 24
+MAX_BODY = 2 * 1024 * 1024  # 2 MiB
+MAX_IMAGE = 1_400_000     # ~1.4 MiB of data-url text
+
+os.makedirs(DATA_DIR, exist_ok=True)
+
+
+# ---------------------------------------------------------------- storage
+
+def room_file(code):
+    return os.path.join(DATA_DIR, code + '.json')
+
+
+def load_room(code):
+    try:
+        with open(room_file(code), encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def save_room(room):
+    room['updatedAt'] = int(time.time())
+    tmp = room_file(room['code']) + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(room, f, ensure_ascii=False)
+    os.replace(tmp, room_file(room['code']))
+
+
+def new_code():
+    while True:
+        code = ''.join(secrets.choice(CODE_ALPHABET) for _ in range(6))
+        if not os.path.exists(room_file(code)):
+            return code
+
+
+def key_hash(key):
+    return hashlib.sha256(('merry-santa|' + key).encode('utf-8')).hexdigest()
+
+
+def find_member(room, key):
+    if not key:
+        return None
+    kh = key_hash(key)
+    for m in room['members']:
+        if secrets.compare_digest(m['keyHash'], kh):
+            return m
+    return None
+
+
+def member_by_id(room, member_id):
+    for m in room['members']:
+        if m['id'] == member_id:
+            return m
+    return None
+
+
+# ---------------------------------------------------------------- validation
+
+def clean_text(value, limit):
+    if not isinstance(value, str):
+        return ''
+    return value.strip()[:limit]
+
+
+def clean_grid(grid):
+    """A pixel grid is {w,h,data:[ints]} - keep it small and sane."""
+    if not isinstance(grid, dict):
+        return None
+    w = grid.get('w')
+    h = grid.get('h')
+    data = grid.get('data')
+    if not isinstance(w, int) or not isinstance(h, int):
+        return None
+    if not (1 <= w <= 32 and 1 <= h <= 32):
+        return None
+    if not isinstance(data, list) or len(data) != w * h:
+        return None
+    out = []
+    for v in data:
+        if not isinstance(v, int) or not (0 <= v <= 32):
+            return None
+        out.append(v)
+    return {'w': w, 'h': h, 'data': out}
+
+
+def clean_gift(gift):
+    if not isinstance(gift, dict):
+        return None
+    out = {
+        'name': clean_text(gift.get('name'), 30),
+        'note': clean_text(gift.get('note'), 80),
+        'box': clean_grid(gift.get('box')),
+        'image': None,
+    }
+    img = gift.get('image')
+    if isinstance(img, str) and img.startswith('data:image/') and len(img) <= MAX_IMAGE:
+        out['image'] = img
+    return out
+
+
+def gift_ready(gift):
+    return bool(gift and gift.get('name') and (gift.get('box') or gift.get('image')))
+
+
+# ---------------------------------------------------------------- views
+
+def public_member(m, room, me):
+    return {
+        'id': m['id'],
+        'name': m['name'],
+        'avatar': m['avatar'],
+        'ready': bool(m.get('ready')),
+        'isHost': m['id'] == room['hostId'],
+        'isMe': m['id'] == me['id'],
+        'opened': bool(m.get('openedAt')),
+    }
+
+
+def room_view(room, me):
+    view = {
+        'code': room['code'],
+        'phase': room['phase'],
+        'members': [public_member(m, room, me) for m in room['members']],
+        'me': {
+            'id': me['id'],
+            'name': me['name'],
+            'avatar': me['avatar'],
+            'gift': me['gift'],
+            'ready': bool(me.get('ready')),
+            'isHost': me['id'] == room['hostId'],
+            'opened': bool(me.get('openedAt')),
+        },
+        'updatedAt': room.get('updatedAt', 0),
+    }
+    if room['phase'] == 'exchanged':
+        giver = member_by_id(room, room['assignments'].get(me['id']))
+        if giver:
+            view['receivedFrom'] = {
+                'name': giver['name'],
+                'avatar': giver['avatar'],
+                'gift': giver['gift'],
+            }
+    return view
+
+
+# ---------------------------------------------------------------- http
+
+class Handler(SimpleHTTPRequestHandler):
+    server_version = 'MerrySecretSanta/1.0'
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=ROOT, **kwargs)
+
+    # ---- helpers ----
+    def send_json(self, status, payload):
+        body = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(body)
+
+    def read_json(self):
+        try:
+            length = int(self.headers.get('Content-Length') or 0)
+        except ValueError:
+            length = 0
+        if length <= 0 or length > MAX_BODY:
+            return None
+        raw = self.rfile.read(length)
+        try:
+            return json.loads(raw.decode('utf-8'))
+        except (ValueError, UnicodeDecodeError):
+            return None
+
+    def room_key(self):
+        key = self.headers.get('X-Room-Key')
+        return key.strip() if key else ''
+
+    def log_message(self, fmt, *args):
+        path = args[0] if args else ''
+        if isinstance(path, str) and path.startswith('"GET /api'):
+            return  # keep the console quiet about polling
+        super().log_message(fmt, *args)
+
+    # ---- routes ----
+    def do_GET(self):
+        path = urlparse(self.path).path
+        m = re.match(r'^/api/rooms/([A-Z0-9]{4,8})$', path)
+        if m:
+            return self.get_room(m.group(1))
+        if path == '/api/health':
+            return self.send_json(200, {'ok': True})
+        if path.startswith('/api/'):
+            return self.send_json(404, {'error': 'not found'})
+        if path.startswith('/data/'):
+            return self.send_json(404, {'error': 'not found'})
+        return super().do_GET()
+
+    def do_POST(self):
+        path = urlparse(self.path).path
+        body = self.read_json() or {}
+        if path == '/api/rooms':
+            return self.create_room(body)
+        if path == '/api/rooms/join':
+            return self.join_room(body)
+        m = re.match(r'^/api/rooms/([A-Z0-9]{4,8})/(exchange|open)$', path)
+        if m:
+            if m.group(2) == 'exchange':
+                return self.exchange(m.group(1), body)
+            return self.open_gift(m.group(1), body)
+        return self.send_json(404, {'error': 'not found'})
+
+    def do_PUT(self):
+        path = urlparse(self.path).path
+        m = re.match(r'^/api/rooms/([A-Z0-9]{4,8})/me$', path)
+        if m:
+            return self.save_me(m.group(1))
+        return self.send_json(404, {'error': 'not found'})
+
+    # ---- API handlers ----
+    def create_room(self, body):
+        name = clean_text(body.get('name'), 20)
+        key = clean_text(body.get('key'), 40)
+        if not name or len(key) < 4:
+            return self.send_json(400, {'error': 'name and a key of 4+ characters are required'})
+        avatar = clean_grid(body.get('avatar')) or {'w': 16, 'h': 16, 'data': [0] * 256}
+        with LOCK:
+            code = new_code()
+            member = {
+                'id': secrets.token_hex(8),
+                'name': name,
+                'keyHash': key_hash(key),
+                'avatar': avatar,
+                'gift': {'name': '', 'note': '', 'box': None, 'image': None},
+                'ready': False,
+                'openedAt': None,
+                'joinedAt': int(time.time()),
+            }
+            room = {
+                'code': code,
+                'phase': 'lobby',
+                'hostId': member['id'],
+                'members': [member],
+                'assignments': {},
+                'createdAt': int(time.time()),
+            }
+            save_room(room)
+        self.send_json(200, {'code': code, 'memberId': member['id']})
+
+    def join_room(self, body):
+        code = clean_text(body.get('code'), 8).upper()
+        name = clean_text(body.get('name'), 20)
+        key = clean_text(body.get('key'), 40)
+        if len(key) < 4 or not name:
+            return self.send_json(400, {'error': 'name and a key of 4+ characters are required'})
+        with LOCK:
+            room = load_room(code)
+            if not room:
+                return self.send_json(404, {'error': 'no room with that code'})
+            existing = find_member(room, key)
+            if existing:
+                return self.send_json(200, {'code': code, 'memberId': existing['id'], 'rejoined': True})
+            if len(room['members']) >= MAX_MEMBERS:
+                return self.send_json(409, {'error': 'this room is full'})
+            if any(m['name'].lower() == name.lower() for m in room['members']):
+                return self.send_json(409, {'error': 'that name is already taken in this room'})
+            avatar = clean_grid(body.get('avatar')) or {'w': 16, 'h': 16, 'data': [0] * 256}
+            member = {
+                'id': secrets.token_hex(8),
+                'name': name,
+                'keyHash': key_hash(key),
+                'avatar': avatar,
+                'gift': {'name': '', 'note': '', 'box': None, 'image': None},
+                'ready': False,
+                'openedAt': None,
+                'joinedAt': int(time.time()),
+            }
+            room['members'].append(member)
+            save_room(room)
+        self.send_json(200, {'code': code, 'memberId': member['id']})
+
+    def get_room(self, code):
+        key = self.room_key()
+        room = load_room(code)
+        if not room:
+            return self.send_json(404, {'error': 'no room with that code'})
+        me = find_member(room, key)
+        if not me:
+            return self.send_json(403, {'error': 'wrong key for this room'})
+        self.send_json(200, room_view(room, me))
+
+    def save_me(self, code):
+        key = self.room_key()
+        body = self.read_json() or {}
+        with LOCK:
+            room = load_room(code)
+            if not room:
+                return self.send_json(404, {'error': 'no room with that code'})
+            me = find_member(room, key)
+            if not me:
+                return self.send_json(403, {'error': 'wrong key for this room'})
+            if room['phase'] != 'lobby':
+                return self.send_json(409, {'error': 'gifts have already been exchanged'})
+            name = clean_text(body.get('name'), 20)
+            if name:
+                if any(m['id'] != me['id'] and m['name'].lower() == name.lower() for m in room['members']):
+                    return self.send_json(409, {'error': 'that name is already taken in this room'})
+                me['name'] = name
+            avatar = clean_grid(body.get('avatar'))
+            if avatar:
+                me['avatar'] = avatar
+            gift = clean_gift(body.get('gift'))
+            if gift is not None:
+                me['gift'] = gift
+            me['ready'] = gift_ready(me['gift'])
+            save_room(room)
+        self.send_json(200, room_view(room, me))
+
+    def exchange(self, code, body):
+        key = self.headers.get('X-Room-Key') or body.get('key') or ''
+        with LOCK:
+            room = load_room(code)
+            if not room:
+                return self.send_json(404, {'error': 'no room with that code'})
+            me = find_member(room, key)
+            if not me:
+                return self.send_json(403, {'error': 'wrong key for this room'})
+            if me['id'] != room['hostId']:
+                return self.send_json(403, {'error': 'only the host can exchange gifts'})
+            if room['phase'] != 'lobby':
+                return self.send_json(409, {'error': 'gifts were already exchanged'})
+            if len(room['members']) < 2:
+                return self.send_json(409, {'error': 'need at least 2 members'})
+            if not all(m.get('ready') for m in room['members']):
+                return self.send_json(409, {'error': 'everyone must save their gift first'})
+            ids = [m['id'] for m in room['members']]
+            while True:
+                draw = ids[:]
+                secrets.SystemRandom().shuffle(draw)
+                if all(g != r for g, r in zip(draw, ids)):
+                    break
+            # receiver -> giver
+            room['assignments'] = {r: g for r, g in zip(ids, draw)}
+            room['phase'] = 'exchanged'
+            save_room(room)
+        self.send_json(200, room_view(room, me))
+
+    def open_gift(self, code, body):
+        key = self.headers.get('X-Room-Key') or body.get('key') or ''
+        with LOCK:
+            room = load_room(code)
+            if not room:
+                return self.send_json(404, {'error': 'no room with that code'})
+            me = find_member(room, key)
+            if not me:
+                return self.send_json(403, {'error': 'wrong key for this room'})
+            if room['phase'] != 'exchanged':
+                return self.send_json(409, {'error': 'gifts have not been exchanged yet'})
+            if not me.get('openedAt'):
+                me['openedAt'] = int(time.time())
+                save_room(room)
+        self.send_json(200, room_view(room, me))
+
+
+def main():
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 3000
+    server = ThreadingHTTPServer(('0.0.0.0', port), Handler)
+    print(f'Merry Secret Santa is running at http://localhost:{port}')
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == '__main__':
+    main()

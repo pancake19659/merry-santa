@@ -1,0 +1,25 @@
+{
+  "name": "Merry Secret Santa",
+  "short_name": "Secret Santa",
+  "description": "A cozy pixel-art Secret Santa: paint your elf avatar, wrap a pixel gift, watch Santa's bag grow and let the reindeer do the rest.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a1026",
+  "theme_color": "#0a1026",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -523,31 +523,235 @@ h1, h2, h3 { font-family: var(--font-pixel); margin: 0 0 14px; }
 .add-card { width: min(880px, 100%); max-height: 92vh; overflow-y: auto; margin: auto; }
 .add-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 
-/* ---------- celebration ---------- */
+/* ---------- draw progress ---------- */
 
-.celebration-card {
-  width: min(600px, 100%);
-  text-align: center;
-  padding: 18px 18px 24px;
-  margin: auto;
+.progress-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 18px;
 }
-#celebration-stage {
-  width: 100%;
-  max-width: 520px;
-  height: auto;
-  image-rendering: pixelated;
-  display: block;
-  margin: 0 auto 8px;
-  background: linear-gradient(180deg, #101a38 0%, #1a2748 70%, #223356 100%);
+.progress-bar {
+  flex: 1;
+  height: 16px;
+  background: #efe5cf;
   border: 3px solid var(--ink);
+  box-shadow: 3px 3px 0 rgba(34, 26, 46, 0.15);
 }
-.celebration-line {
-  font-size: 26px;
-  margin: 8px 4px 12px;
-  color: var(--ink);
-  min-height: 36px;
+.progress-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: repeating-linear-gradient(90deg, var(--pine) 0 10px, #2f8a58 10px 12px);
+  transition: width 0.35s steps(6);
 }
-.celebration-line strong { font-family: var(--font-pixel); font-size: 12px; color: var(--red); }
+.progress-label {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  color: #6e5e78;
+  white-space: nowrap;
+}
+
+.enter-hint { font-size: 16px; color: #a08bb0; margin-top: 6px; }
+
+/* ---------- person page ---------- */
+
+.person-card { max-width: 720px; }
+
+.back-btn {
+  display: inline-block;
+  margin: 0 0 12px;
+  padding: 0;
+  background: none;
+  border: none;
+  font-family: var(--font-body);
+  font-size: 19px;
+  color: #8a7a94;
+  cursor: pointer;
+  text-decoration: underline dashed;
+}
+.back-btn:hover { color: var(--red); }
+
+.person-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 4px 0 18px;
+}
+.person-avatar {
+  image-rendering: pixelated;
+  background: #f0e6d2;
+  border: 3px solid var(--ink);
+  box-shadow: 5px 5px 0 rgba(34, 26, 46, 0.18);
+}
+.person-id h2 { margin: 0 0 6px; font-size: 16px; }
+.person-id .hint { margin: 0; }
+
+.person-panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 640px) {
+  .person-panels { grid-template-columns: 1fr; }
+}
+
+.person-panel {
+  background: #fffdf6;
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 rgba(34, 26, 46, 0.15);
+  padding: 14px;
+}
+.person-panel h3 { font-size: 10px; color: var(--pine-deep); margin: 0 0 10px; }
+
+.person-gift-row { display: flex; gap: 12px; align-items: flex-start; }
+.person-gift-row canvas {
+  image-rendering: pixelated;
+  border: 2px solid var(--ink);
+  background: #fff;
+  flex: none;
+}
+.person-gift-name { font-family: var(--font-pixel); font-size: 10px; line-height: 1.5; margin-bottom: 5px; }
+.person-gift-note { font-size: 19px; color: #6e5e78; margin-bottom: 6px; }
+.person-from { display: flex; align-items: center; gap: 6px; font-size: 19px; }
+.person-from canvas { border: 2px solid var(--ink); image-rendering: pixelated; }
+
+.open-gift-btn {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  animation: gift-pulse 1.4s steps(2) infinite;
+}
+@keyframes gift-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+/* ---------- online rooms ---------- */
+
+.hero-modes { font-size: 18px; color: #8a7a94; margin: 14px 0 0; }
+
+.online-card { max-width: 880px; }
+.online-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; align-items: center; }
+.online-error { color: var(--red); font-size: 19px; margin: 10px 0 0; }
+.muted { color: #8a7a94; font-size: 16px; }
+
+.room-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; gap: 10px; }
+.room-code-label { font-family: var(--font-pixel); font-size: 8px; color: var(--pine-deep); }
+.room-code {
+  font-family: var(--font-pixel);
+  font-size: 22px;
+  letter-spacing: 3px;
+  color: var(--red);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+.room-head-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.small-btn { font-size: 8px; padding: 10px 10px 8px; }
+
+.room-members {
+  list-style: none;
+  margin: 8px 0 18px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+.room-member {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fffdf6;
+  border: 3px solid var(--ink);
+  padding: 6px 8px;
+  box-shadow: 3px 3px 0 rgba(34, 26, 46, 0.12);
+}
+.room-member canvas { image-rendering: pixelated; border: 2px solid var(--ink); flex: none; background: #f0e6d2; }
+.room-member.me { border-color: var(--red); }
+.room-member-meta { flex: 1; min-width: 0; }
+.room-member-name {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.room-member-status { font-size: 17px; color: #6e5e78; }
+.room-tag {
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  padding: 3px 4px;
+  border: 2px solid var(--ink);
+  flex: none;
+}
+.room-tag.host { background: var(--gold); color: var(--ink); }
+.room-tag.ready { background: var(--pine); color: var(--cream); }
+
+.upload-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.upload-label {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  padding: 9px 10px;
+  background: var(--cream-2);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+.upload-label:hover { background: #ffe9ad; }
+.inline-link { display: inline-block; margin: 0; }
+.image-preview { margin-top: 10px; }
+.image-preview img {
+  max-width: 140px;
+  max-height: 140px;
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 rgba(34, 26, 46, 0.18);
+}
+
+.received-card {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: #fffdf6;
+  border: 3px solid var(--ink);
+  padding: 12px;
+  box-shadow: 4px 4px 0 rgba(34, 26, 46, 0.15);
+  margin-bottom: 12px;
+}
+.received-card canvas { image-rendering: pixelated; border: 2px solid var(--ink); background: #f0e6d2; flex: none; }
+.received-from { font-family: var(--font-pixel); font-size: 10px; color: var(--pine-deep); margin-bottom: 6px; }
+.received-gift-name { font-family: var(--font-pixel); font-size: 11px; margin-bottom: 4px; }
+.received-note { font-size: 19px; color: #6e5e78; }
+
+/* ---------- opening ---------- */
+
+.opening-wrap { max-width: 700px; margin: 0 auto; }
+.opening-stage-wrap { position: relative; }
+#opening-stage {
+  width: 100%;
+  height: auto;
+  display: block;
+  image-rendering: pixelated;
+  border: 4px solid var(--ink);
+  box-shadow: 0 0 0 4px var(--cream), 10px 10px 0 4px var(--shadow);
+  background: #0b132b;
+}
+.opening-copy { text-align: center; padding: 22px 24px 26px; }
+.opening-kicker {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--pine-deep);
+  margin: 0 0 10px;
+}
+.opening-giver {
+  font-family: var(--font-pixel);
+  font-size: clamp(16px, 4vw, 26px);
+  color: var(--red);
+  text-shadow: 3px 3px 0 var(--ink), 5px 5px 0 var(--gold);
+  margin: 0 0 12px;
+  line-height: 1.4;
+}
+.opening-gift { font-size: 26px; margin: 0 0 4px; }
+.opening-note { font-size: 20px; color: #6e5e78; margin: 0 0 12px; min-height: 18px; }
+#btn-opening-close { margin-top: 6px; }
 
 /* ---------- santa corner ---------- */
 

@@ -1,0 +1,457 @@
+// online.js - multiplayer rooms: join with a personal key, edit only your own gift,
+// the host exchanges everything at once, everybody opens their gift on their own device.
+
+import { PixelEditor } from './editors.js';
+import { randomAvatarGrid, randomGiftGrid } from './sprites.js';
+import { buildAvatarPartChips, buildGiftPartChips } from './partchips.js';
+import { renderGrid } from './pixel.js';
+
+const SESSION_KEY = 'merry-online-v1';
+
+const $ = (id) => document.getElementById(id);
+
+async function api(path, { method = 'GET', key = '', body } = {}) {
+  const res = await fetch(path, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(key ? { 'X-Room-Key': key } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || `request failed (${res.status})`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+function loadSession() {
+  try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { return null; }
+}
+
+function saveSession(s) {
+  try {
+    if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+    else localStorage.removeItem(SESSION_KEY);
+  } catch { /* private mode */ }
+}
+
+function setEditorGrid(editor, g) {
+  if (!g) return;
+  editor.grid.w = g.w;
+  editor.grid.h = g.h;
+  editor.grid.data = [...g.data];
+  editor.render();
+}
+
+// shrink an uploaded photo so rooms stay little
+function fileToDataUrl(file, max = 320) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('could not read that file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('that file is not an image'));
+      img.onload = () => {
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * scale));
+        c.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export class OnlineMode {
+  constructor({ onOpenGift }) {
+    this.onOpenGift = onOpenGift;
+    this.session = loadSession();
+    this.room = null;
+    this.poll = 0;
+    this.imageData = null;
+    this.populatedFor = null;
+    this.busy = false;
+
+    this.avatarEditor = new PixelEditor($('online-avatar-editor'), {
+      grid: randomAvatarGrid(), scale: 16, randomize: randomAvatarGrid,
+    });
+    this.giftEditor = new PixelEditor($('online-gift-editor'), {
+      grid: randomGiftGrid(), scale: 16, randomize: randomGiftGrid,
+    });
+
+    buildAvatarPartChips($('online-avatar-parts'), this.avatarEditor);
+    buildGiftPartChips($('online-gift-parts'), this.giftEditor);
+
+    this.wire();
+  }
+
+  wire() {
+    $('btn-online-create').addEventListener('click', () => this.createRoom());
+    $('btn-online-join').addEventListener('click', () => this.joinRoom());
+    $('btn-leave-room').addEventListener('click', () => this.leave());
+    $('btn-copy-code').addEventListener('click', async () => {
+      if (!this.room) return;
+      try {
+        await navigator.clipboard.writeText(this.room.code);
+        $('btn-copy-code').textContent = 'copied!';
+        setTimeout(() => { $('btn-copy-code').textContent = 'copy code'; }, 1500);
+      } catch { /* clipboard may be blocked */ }
+    });
+    $('btn-save-gift').addEventListener('click', () => this.saveGift());
+    $('btn-exchange').addEventListener('click', () => this.exchange());
+    $('online-gift-image').addEventListener('change', (e) => this.pickImage(e));
+    $('btn-clear-image').addEventListener('click', () => {
+      this.imageData = null;
+      $('online-gift-image').value = '';
+      this.renderImagePreview();
+    });
+    $('online-code').addEventListener('input', (e) => {
+      e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    });
+  }
+
+  // ---------------- lifecycle ----------------
+
+  enter() {
+    if (this.session) {
+      this.loadRoom().catch(() => {
+        this.session = null;
+        saveSession(null);
+        this.showLobby();
+      });
+    } else {
+      this.showLobby();
+    }
+  }
+
+  pause() { this.stopPolling(); }
+
+  resume() {
+    if (this.session && $('screen-online') && !document.getElementById('screen-online').hidden) {
+      this.startPolling();
+      this.loadRoom().catch(() => {});
+    }
+  }
+
+  showLobby() {
+    this.stopPolling();
+    this.room = null;
+    $('online-lobby').hidden = false;
+    $('online-room').hidden = true;
+    this.clearError();
+  }
+
+  showRoom() {
+    $('online-lobby').hidden = true;
+    $('online-room').hidden = false;
+  }
+
+  error(msg) {
+    const el = $('online-error');
+    el.textContent = msg;
+    el.hidden = false;
+  }
+
+  clearError() { $('online-error').hidden = true; }
+
+  // ---------------- api actions ----------------
+
+  async createRoom() {
+    const name = $('online-name').value.trim();
+    const key = $('online-key').value.trim();
+    if (!name || key.length < 4) return this.error('Pick a name and a key of at least 4 characters.');
+    if ($('online-code').value.trim()) return this.error('Leave the room code empty to create a new room.');
+    await this.guard(async () => {
+      const res = await api('/api/rooms', {
+        method: 'POST',
+        body: { name, key, avatar: this.avatarEditor.getGrid() },
+      });
+      this.session = { code: res.code, key, memberId: res.memberId };
+      saveSession(this.session);
+      await this.loadRoom();
+    });
+  }
+
+  async joinRoom() {
+    const code = $('online-code').value.trim().toUpperCase();
+    const name = $('online-name').value.trim();
+    const key = $('online-key').value.trim();
+    if (!code) return this.error('Type the room code you got from the host.');
+    if (!name || key.length < 4) return this.error('Pick a name and a key of at least 4 characters.');
+    await this.guard(async () => {
+      const res = await api('/api/rooms/join', {
+        method: 'POST',
+        body: { code, name, key, avatar: this.avatarEditor.getGrid() },
+      });
+      this.session = { code: res.code, key, memberId: res.memberId };
+      saveSession(this.session);
+      await this.loadRoom();
+    });
+  }
+
+  async loadRoom() {
+    if (!this.session) return;
+    const room = await api(`/api/rooms/${this.session.code}`, { key: this.session.key });
+    this.applyRoom(room);
+  }
+
+  async saveGift() {
+    if (!this.session) return;
+    const gift = {
+      name: $('online-gift-name').value.trim(),
+      note: $('online-gift-note').value.trim(),
+      box: this.giftEditor.getGrid(),
+      image: this.imageData,
+    };
+    if (!gift.name) return this.error('Your gift needs a name.');
+    await this.guard(async () => {
+      const room = await api(`/api/rooms/${this.session.code}/me`, {
+        method: 'PUT',
+        key: this.session.key,
+        body: { avatar: this.avatarEditor.getGrid(), gift },
+      });
+      this.applyRoom(room);
+    });
+  }
+
+  async exchange() {
+    if (!this.session) return;
+    await this.guard(async () => {
+      const room = await api(`/api/rooms/${this.session.code}/exchange`, {
+        method: 'POST',
+        key: this.session.key,
+      });
+      this.applyRoom(room);
+    });
+  }
+
+  async markOpened() {
+    if (!this.session) return;
+    try {
+      const room = await api(`/api/rooms/${this.session.code}/open`, {
+        method: 'POST',
+        key: this.session.key,
+      });
+      this.applyRoom(room);
+    } catch { /* already opened or offline - the local view is fine */ }
+  }
+
+  leave() {
+    this.stopPolling();
+    this.session = null;
+    this.populatedFor = null;
+    saveSession(null);
+    this.showLobby();
+  }
+
+  async guard(fn) {
+    if (this.busy) return;
+    this.busy = true;
+    this.clearError();
+    try {
+      await fn();
+    } catch (err) {
+      this.error(err.message || String(err));
+      if (err.status === 403 || err.status === 404) {
+        this.stopPolling();
+        this.session = null;
+        saveSession(null);
+        this.showLobby();
+      }
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  // ---------------- rendering ----------------
+
+  applyRoom(room) {
+    this.room = room;
+    this.showRoom();
+    this.startPolling();
+    this.renderMembers();
+    this.renderPhase();
+    if (this.populatedFor !== room.code) {
+      this.populatedFor = room.code;
+      this.populateEditors(room.me);
+    }
+  }
+
+  populateEditors(me) {
+    if (me.avatar) setEditorGrid(this.avatarEditor, me.avatar);
+    const gift = me.gift || {};
+    $('online-gift-name').value = gift.name || '';
+    $('online-gift-note').value = gift.note || '';
+    if (gift.box) setEditorGrid(this.giftEditor, gift.box);
+    this.imageData = gift.image || null;
+    this.renderImagePreview();
+  }
+
+  renderImagePreview() {
+    const wrap = $('online-image-preview');
+    wrap.innerHTML = '';
+    $('btn-clear-image').hidden = !this.imageData;
+    if (!this.imageData) {
+      wrap.hidden = true;
+      return;
+    }
+    wrap.hidden = false;
+    const img = document.createElement('img');
+    img.src = this.imageData;
+    img.alt = 'your uploaded gift photo';
+    wrap.appendChild(img);
+  }
+
+  renderMembers() {
+    const list = $('room-members');
+    list.innerHTML = '';
+    const room = this.room;
+    if (!room) return;
+
+    for (const m of room.members) {
+      const li = document.createElement('li');
+      li.className = 'room-member' + (m.isMe ? ' me' : '') + (m.ready ? ' ready' : '');
+
+      const cv = document.createElement('canvas');
+      renderGrid(cv, m.avatar, 3);
+      li.appendChild(cv);
+
+      const meta = document.createElement('div');
+      meta.className = 'room-member-meta';
+      const nm = document.createElement('div');
+      nm.className = 'room-member-name';
+      nm.textContent = m.name + (m.isMe ? ' (you)' : '');
+      meta.appendChild(nm);
+      const st = document.createElement('div');
+      st.className = 'room-member-status';
+      st.textContent = room.phase === 'exchanged'
+        ? (m.opened ? 'opened ✦' : 'gift exchanged')
+        : (m.ready ? 'gift saved ✦' : 'still wrapping…');
+      meta.appendChild(st);
+      li.appendChild(meta);
+
+      if (m.isHost) {
+        const tag = document.createElement('span');
+        tag.className = 'room-tag host';
+        tag.textContent = 'HOST';
+        li.appendChild(tag);
+      }
+      if (m.ready) {
+        const tag = document.createElement('span');
+        tag.className = 'room-tag ready';
+        tag.textContent = '✓';
+        li.appendChild(tag);
+      }
+      list.appendChild(li);
+    }
+  }
+
+  renderPhase() {
+    const room = this.room;
+    if (!room) return;
+    const lobby = room.phase === 'lobby';
+
+    $('room-code').textContent = room.code;
+    $('room-phase-lobby').hidden = !lobby;
+    $('room-phase-exchanged').hidden = lobby;
+
+    if (lobby) {
+      const me = room.me;
+      $('btn-save-gift').textContent = me.ready ? 'Update my gift ✦' : 'Save my gift ✦';
+      const allReady = room.members.length >= 2 && room.members.every((m) => m.ready);
+      const isHost = me.isHost;
+      $('btn-exchange').hidden = !isHost;
+      $('btn-exchange').disabled = !allReady;
+      const hint = $('exchange-hint');
+      if (isHost) {
+        hint.textContent = allReady
+          ? 'Everyone is ready! Exchange the gifts when you are.'
+          : `Waiting for everyone to save their gift… (${room.members.filter((m) => m.ready).length}/${room.members.length})`;
+      } else {
+        hint.textContent = allReady
+          ? 'Everyone is ready! Waiting for the host to exchange…'
+          : `Waiting for everyone to save their gift… (${room.members.filter((m) => m.ready).length}/${room.members.length})`;
+      }
+      return;
+    }
+
+    // exchanged phase: my received gift
+    const wrap = $('online-received');
+    wrap.innerHTML = '';
+    const received = room.receivedFrom;
+    if (!received) return;
+
+    const h3 = document.createElement('h3');
+    h3.textContent = room.me.opened ? 'YOUR GIFT (OPENED)' : 'YOUR GIFT IS WAITING';
+    wrap.appendChild(h3);
+
+    const card = document.createElement('div');
+    card.className = 'received-card';
+    const av = document.createElement('canvas');
+    renderGrid(av, received.avatar, 6);
+    card.appendChild(av);
+
+    const info = document.createElement('div');
+    const from = document.createElement('div');
+    from.className = 'received-from';
+    from.textContent = `from ${received.name}`;
+    info.appendChild(from);
+    const gname = document.createElement('div');
+    gname.className = 'received-gift-name';
+    gname.textContent = received.gift.name;
+    info.appendChild(gname);
+    if (received.gift.note) {
+      const note = document.createElement('div');
+      note.className = 'received-note';
+      note.textContent = `"${received.gift.note}"`;
+      info.appendChild(note);
+    }
+    card.appendChild(info);
+    wrap.appendChild(card);
+
+    const btn = document.createElement('button');
+    btn.className = 'pixel-btn btn-red open-gift-btn';
+    btn.textContent = room.me.opened ? 'Open it again ✦' : 'Open your gift ✦';
+    btn.addEventListener('click', () => {
+      this.onOpenGift(received, Boolean(room.me.opened));
+    });
+    wrap.appendChild(btn);
+  }
+
+  // ---------------- polling ----------------
+
+  startPolling() {
+    if (this.poll) return;
+    this.poll = setInterval(() => {
+      if (document.getElementById('screen-online').hidden) return;
+      this.loadRoom().catch(() => { /* keep trying quietly */ });
+    }, 2500);
+  }
+
+  stopPolling() {
+    clearInterval(this.poll);
+    this.poll = 0;
+  }
+
+  // ---------------- image upload ----------------
+
+  async pickImage(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      this.imageData = await fileToDataUrl(file);
+      this.renderImagePreview();
+    } catch (err) {
+      this.error(err.message || 'could not read that image');
+    }
+  }
+}

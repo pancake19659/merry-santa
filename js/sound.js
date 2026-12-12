@@ -64,3 +64,51 @@ export function playFinale() {
   const seq = [NOTE.C5, NOTE.E5, NOTE.G5, NOTE.C6, NOTE.G5, NOTE.C6];
   seq.forEach((f, i) => tone(f, i * 0.16, 0.4, { type: 'triangle', gain: 0.05 }));
 }
+
+// ---------------- background music ----------------
+
+const B = 0.42; // seconds per beat
+const E5 = 659.25, F5 = 698.46, G5 = 783.99, D5 = 587.33, C5 = 523.25;
+
+// Jingle Bells, played softly on a warm triangle
+const MELODY = [
+  [E5, 1], [E5, 1], [E5, 2],
+  [E5, 1], [E5, 1], [E5, 2],
+  [E5, 1], [G5, 1], [C5, 1], [D5, 1], [E5, 4],
+  [F5, 1], [F5, 1], [F5, 1], [F5, 1],
+  [F5, 1], [E5, 1], [E5, 1], [E5, 1],
+  [E5, 1], [D5, 1], [D5, 1], [E5, 1],
+  [D5, 2], [G5, 2],
+  [0, 4], // a quiet breath
+];
+
+let musicOn = false;
+let musicTimer = 0;
+let melodyIndex = 0;
+let beatsSoFar = 0;
+
+function musicTick() {
+  if (!musicOn) return;
+  const [freq, beats] = MELODY[melodyIndex % MELODY.length];
+  const dur = beats * B;
+  if (freq && !muted) {
+    tone(freq, 0, dur * 0.85, { type: 'triangle', gain: 0.016 });
+    tone(freq / 2, 0, dur * 0.7, { type: 'sine', gain: 0.007 });
+  }
+  if (beatsSoFar % 8 === 0 && !muted && freq) {
+    const bass = (beatsSoFar / 8) % 2 ? 196.0 : 130.81; // G3 / C3
+    tone(bass, 0, B * 3.2, { type: 'triangle', gain: 0.018 });
+  }
+  beatsSoFar += beats;
+  melodyIndex++;
+  musicTimer = setTimeout(musicTick, dur * 1000);
+}
+
+export function startMusic() {
+  if (musicOn) return;
+  musicOn = true;
+  melodyIndex = 0;
+  beatsSoFar = 0;
+  musicTick();
+}
+

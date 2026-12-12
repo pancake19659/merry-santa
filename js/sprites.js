@@ -201,6 +201,7 @@ export const AVATAR_H = 16;
 export const HAT_TYPES = ['santa', 'elf', 'beanie', 'earmuffs', 'antlers', 'crown', 'holly'];
 export const CLOTHES_TYPES = ['scarf', 'sweater', 'coat', 'bowtie'];
 export const EXTRA_TYPES = ['snowflake', 'star', 'glasses'];
+export const HAIR_TYPES = ['short', 'bob', 'long', 'pigtails', 'bun', 'curly', 'braids'];
 
 function rect(g, x, y, w, h, c) {
   for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) gridSet(g, xx, yy, c);
@@ -209,6 +210,52 @@ function rect(g, x, y, w, h, c) {
 function clearRegion(g, x, y, w, h) { rect(g, x, y, w, h, 0); }
 
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+export function stampHair(g, type, colorIdx) {
+  const c = colorIdx || COLORS.brown;
+  const P = (x, y) => gridSet(g, x, y, c);
+  switch (type) {
+    case 'short':
+      for (let y = 4; y <= 7; y++) { P(3, y); P(12, y); }
+      P(4, 4); P(11, 4);
+      break;
+    case 'bob':
+      for (let y = 4; y <= 9; y++) { P(3, y); P(12, y); }
+      P(4, 9); P(11, 9);
+      P(4, 6); P(11, 6); // lashes
+      break;
+    case 'long':
+      for (let y = 4; y <= 12; y++) { P(3, y); P(12, y); }
+      for (let y = 10; y <= 12; y++) { P(2, y); P(13, y); }
+      P(2, 13); P(13, 13);
+      P(4, 6); P(11, 6); // lashes
+      break;
+    case 'pigtails':
+      for (let y = 4; y <= 7; y++) { P(3, y); P(12, y); }
+      for (let y = 6; y <= 10; y++) { P(1, y); P(2, y); P(13, y); P(14, y); }
+      P(2, 5); P(13, 5); // ties
+      P(4, 6); P(11, 6); // lashes
+      break;
+    case 'bun':
+      for (let y = 4; y <= 7; y++) { P(3, y); P(12, y); }
+      for (let y = 4; y <= 6; y++) { P(13, y); P(14, y); }
+      P(13, 3); P(14, 3);
+      P(4, 6); P(11, 6); // lashes
+      break;
+    case 'curly':
+      [[3, 4], [3, 5], [3, 7], [3, 8], [2, 5], [2, 6], [2, 7], [1, 6], [3, 6]].forEach(([x, y]) => P(x, y));
+      [[12, 4], [12, 5], [12, 7], [12, 8], [13, 5], [13, 6], [13, 7], [14, 6], [12, 6]].forEach(([x, y]) => P(x, y));
+      P(4, 6); P(11, 6); // lashes
+      break;
+    case 'braids':
+      for (let y = 4; y <= 6; y++) { P(3, y); P(12, y); }
+      [[2, 7], [3, 7], [2, 8], [3, 9], [2, 9], [2, 10], [3, 10], [2, 11], [3, 12], [2, 12], [3, 13]].forEach(([x, y]) => P(x, y));
+      [[12, 7], [13, 7], [12, 8], [13, 9], [12, 9], [12, 10], [13, 10], [12, 11], [13, 12], [12, 12], [13, 13]].forEach(([x, y]) => P(x, y));
+      P(2, 13); P(13, 13);
+      P(4, 6); P(11, 6); // lashes
+      break;
+  }
+}
 
 export function stampHat(g, type, colorIdx) {
   const c = colorIdx || COLORS.red;
@@ -315,12 +362,12 @@ export function stampExtra(g, type, colorIdx) {
       gridSet(g, 14, 3, c);
       break;
     case 'glasses':
-      gridSet(g, 5, 6, COLORS.ink);
+      gridSet(g, 4, 6, COLORS.ink);
       gridSet(g, 7, 6, COLORS.ink);
       gridSet(g, 8, 6, COLORS.ink);
-      gridSet(g, 10, 6, COLORS.ink);
-      gridSet(g, 4, 6, COLORS.ink);
       gridSet(g, 11, 6, COLORS.ink);
+      gridSet(g, 3, 6, COLORS.ink);
+      gridSet(g, 12, 6, COLORS.ink);
       break;
   }
 }
@@ -328,25 +375,47 @@ export function stampExtra(g, type, colorIdx) {
 export function randomAvatarGrid() {
   const g = makeGrid(AVATAR_W, AVATAR_H);
   const skin = pick([COLORS.skinL, COLORS.skin, COLORS.skinS]);
+  const skinShade = skin === COLORS.skinL ? COLORS.skin : COLORS.skinS;
   const hairColor = pick([COLORS.brown, COLORS.darkBrown, COLORS.gold, COLORS.amber, COLORS.ink]);
 
-  // face + hair
-  rect(g, 5, 4, 6, 6, skin);
-  rect(g, 4, 4, 1, 5, hairColor);
-  rect(g, 11, 4, 1, 5, hairColor);
+  // rounded face
+  rect(g, 4, 4, 8, 5, skin);        // y4..8
+  rect(g, 5, 9, 6, 1, skin);        // chin
+  // jaw + chin shading
+  gridSet(g, 4, 8, skinShade);
+  gridSet(g, 11, 8, skinShade);
+  for (let x = 5; x <= 10; x++) gridSet(g, x, 9, skinShade);
 
-  // brows, eyes, cheeks, smile
+  // hair
+  rect(g, 3, 4, 1, 5, hairColor);
+  rect(g, 12, 4, 1, 5, hairColor);
+
+  // brows
+  gridSet(g, 5, 5, hairColor);
   gridSet(g, 6, 5, hairColor);
   gridSet(g, 9, 5, hairColor);
+  gridSet(g, 10, 5, hairColor);
+
+  // shiny 2x2 eyes
+  gridSet(g, 5, 6, COLORS.white);
   gridSet(g, 6, 6, COLORS.ink);
+  gridSet(g, 5, 7, COLORS.ink);
+  gridSet(g, 6, 7, COLORS.ink);
   gridSet(g, 9, 6, COLORS.ink);
-  gridSet(g, 5, 7, COLORS.pink);
-  gridSet(g, 10, 7, COLORS.pink);
+  gridSet(g, 10, 6, COLORS.white);
+  gridSet(g, 9, 7, COLORS.ink);
+  gridSet(g, 10, 7, COLORS.ink);
+
+  // cheeks + smile
+  gridSet(g, 4, 8, COLORS.pink);
+  gridSet(g, 11, 8, COLORS.pink);
   gridSet(g, 7, 8, COLORS.ink);
   gridSet(g, 8, 8, COLORS.ink);
 
-  stampHat(g, pick(HAT_TYPES), pick([COLORS.red, COLORS.pine, COLORS.gold, COLORS.ice, COLORS.pink]));
+  // clothes first, then hair flows over the shoulders, then the hat on top
   stampClothes(g, pick(CLOTHES_TYPES), pick([COLORS.red, COLORS.pine, COLORS.gold, COLORS.ice, COLORS.night, COLORS.brown]));
+  stampHair(g, pick(HAIR_TYPES), hairColor);
+  stampHat(g, pick(HAT_TYPES), pick([COLORS.red, COLORS.pine, COLORS.gold, COLORS.ice, COLORS.pink]));
   if (Math.random() < 0.35) stampExtra(g, pick(EXTRA_TYPES), pick([COLORS.white, COLORS.gold, COLORS.pink]));
   return g;
 }
