@@ -106,7 +106,10 @@ function showScreen(name) {
 function renderHome() {
   const has = state.participants.length > 0;
   $('btn-continue').hidden = !has;
-  $('btn-new').textContent = has ? 'Start fresh' : 'Start an exchange';
+  $('btn-continue').textContent = 'Continue ✦';
+  const fresh = $('btn-new');
+  fresh.textContent = has ? 'Start fresh' : 'Start an exchange';
+  fresh.className = has ? 'pixel-btn btn-plain' : 'pixel-btn btn-green';
 }
 
 // ---------------- setup ----------------
@@ -119,8 +122,10 @@ function renderSetup() {
   $('participant-count').textContent = String(state.participants.length);
   $('btn-draw-start').disabled = state.participants.length < 2;
   $('setup-hint').textContent = state.participants.length < 2
-    ? 'Add at least 2 guests. 3 or more is merrier.'
-    : 'All wrapped up? Start drawing when everyone is in.';
+    ? (state.participants.length === 0
+      ? 'Tap “+ Add a guest” to start.'
+      : 'One more elf and you can draw the names.')
+    : 'All wrapped up? Draw the names when everyone is in.';
 }
 
 function participantItem(p) {
@@ -167,7 +172,24 @@ function openAddOverlay() {
   $('gift-note').value = '';
   avatarEditor.doRandomize();
   giftEditor.doRandomize();
+  showAddStep(1);
   setTimeout(() => $('guest-name').focus(), 30);
+}
+
+function showAddStep(step) {
+  $('add-step-1').hidden = step !== 1;
+  $('add-step-2').hidden = step !== 2;
+  $('btn-add-back').hidden = step !== 2;
+  $('btn-add-next').hidden = step !== 1;
+  $('btn-add-confirm').hidden = step !== 2;
+  $('add-step-tab-1').classList.toggle('active', step === 1);
+  $('add-step-tab-1').classList.toggle('done', step === 2);
+  $('add-step-tab-2').classList.toggle('active', step === 2);
+  $('add-title').textContent = step === 1 ? 'Who are you?' : "What's in the box?";
+  $('add-step-hint').textContent = step === 1
+    ? 'A name and a pixel face. Everything is already filled in - tweak what you like.'
+    : 'Name the gift and make the wrap yours. A note is optional.';
+  if (step === 2) setTimeout(() => $('gift-name').focus(), 30);
 }
 
 function closeAddOverlay() { $('add-overlay').hidden = true; }
@@ -570,6 +592,14 @@ function wireEvents() {
     showScreen(initialScreen() === 'home' ? 'setup' : initialScreen());
   });
 
+  $('btn-more-modes').addEventListener('click', () => {
+    const box = $('more-modes');
+    box.hidden = !box.hidden;
+    $('btn-more-modes').setAttribute('aria-expanded', String(!box.hidden));
+    $('btn-more-modes').textContent = box.hidden ? 'more ways to play ▾' : 'fewer ways ▴';
+    sound.playClick();
+  });
+
   $('btn-online').addEventListener('click', () => {
     showScreen('online');
     sound.playClick();
@@ -588,9 +618,11 @@ function wireEvents() {
 
   $('btn-add').addEventListener('click', openAddOverlay);
   $('btn-add-cancel').addEventListener('click', closeAddOverlay);
+  $('btn-add-next').addEventListener('click', () => showAddStep(2));
+  $('btn-add-back').addEventListener('click', () => showAddStep(1));
 
   $('btn-add-confirm').addEventListener('click', confirmAddGuest);
-  $('guest-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('gift-name').focus(); });
+  $('guest-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') showAddStep(2); });
   $('gift-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') confirmAddGuest(); });
 
   $('btn-draw-start').addEventListener('click', () => {

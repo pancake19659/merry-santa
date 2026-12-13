@@ -47,6 +47,14 @@ function setEditorGrid(editor, g) {
   editor.render();
 }
 
+// a friendly, easy-to-remember key so nobody has to invent one
+function cozyKey() {
+  const first = ['cocoa', 'jingle', 'mitten', 'snowy', 'ginger', 'holly', 'frosty', 'sugar', 'maple', 'winter', 'tinsel', 'pepper'];
+  const second = ['bell', 'pine', 'star', 'wish', 'moon', 'fox', 'bear', 'comet', 'hug', 'spark'];
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  return `${pick(first)}-${pick(second)}-${Math.floor(Math.random() * 90 + 10)}`;
+}
+
 // shrink an uploaded photo so rooms stay little
 
 export class OnlineMode {
@@ -71,12 +79,16 @@ export class OnlineMode {
     buildAvatarPartChips($('online-avatar-parts'), this.avatarEditor);
     buildGiftPartChips($('online-gift-parts'), this.giftEditor);
 
+    $('online-key').value = cozyKey();
+    this.syncKeyRow();
     this.wire();
   }
 
   wire() {
-    $('btn-online-create').addEventListener('click', () => this.createRoom());
-    $('btn-online-join').addEventListener('click', () => this.joinRoom());
+    $('btn-online-go').addEventListener('click', () => {
+      if ($('online-code').value.trim()) this.joinRoom();
+      else this.createRoom();
+    });
     $('btn-leave-room').addEventListener('click', () => this.leave());
     $('btn-copy-code').addEventListener('click', async () => {
       if (!this.room) return;
@@ -100,7 +112,17 @@ export class OnlineMode {
     });
     $('online-code').addEventListener('input', (e) => {
       e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      this.syncKeyRow();
     });
+  }
+
+  syncKeyRow() {
+    const joining = Boolean($('online-code').value.trim());
+    $('online-key-row').hidden = !joining;
+    $('online-code-hint').textContent = joining
+      ? 'Got a code from the host? Type it above - or clear it to start a new room.'
+      : "Leave it empty and we'll start a new room for you.";
+    $('btn-online-go').textContent = joining ? 'Join the room ✦' : 'Start a room ✦';
   }
 
   // ---------------- lifecycle ----------------
@@ -131,6 +153,7 @@ export class OnlineMode {
     this.room = null;
     $('online-lobby').hidden = false;
     $('online-room').hidden = true;
+    this.syncKeyRow();
     this.clearError();
   }
 
@@ -151,9 +174,8 @@ export class OnlineMode {
 
   async createRoom() {
     const name = $('online-name').value.trim();
-    const key = $('online-key').value.trim();
-    if (!name || key.length < 4) return this.error('Pick a name and a key of at least 4 characters.');
-    if ($('online-code').value.trim()) return this.error('Leave the room code empty to create a new room.');
+    const key = $('online-key').value.trim() || cozyKey();
+    if (!name) return this.error('Give your elf a name first.');
     await this.guard(async () => {
       const res = await api('/api/rooms', {
         method: 'POST',
@@ -168,9 +190,9 @@ export class OnlineMode {
   async joinRoom() {
     const code = $('online-code').value.trim().toUpperCase();
     const name = $('online-name').value.trim();
-    const key = $('online-key').value.trim();
+    const key = $('online-key').value.trim() || cozyKey();
     if (!code) return this.error('Type the room code you got from the host.');
-    if (!name || key.length < 4) return this.error('Pick a name and a key of at least 4 characters.');
+    if (!name) return this.error('Give your elf a name first.');
     await this.guard(async () => {
       const res = await api('/api/rooms/join', {
         method: 'POST',
@@ -377,6 +399,12 @@ export class OnlineMode {
       const showEditor = !me.ready || this.editing;
       $('room-editor-view').hidden = !showEditor;
       $('room-waiting-view').hidden = showEditor;
+      $('room-step').textContent = showEditor
+        ? 'Step 1 of 3 · Wrap your gift, then save it.'
+        : 'Step 2 of 3 · Waiting for the other elves.';
+      $('room-key-hint').textContent = this.session
+        ? `Your key: ${this.session.key} · keep it to come back on another device.`
+        : '';
 
       if (showEditor) {
         $('btn-save-gift').textContent = me.ready ? 'Update my gift ✦' : 'Save my gift ✦';
@@ -403,6 +431,7 @@ export class OnlineMode {
     }
 
     // exchanged phase: my received gift
+    $('room-step').textContent = 'Step 3 of 3 · Open your gift!';
     const wrap = $('online-received');
     wrap.innerHTML = '';
     const received = room.receivedFrom;

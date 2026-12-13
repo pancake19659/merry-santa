@@ -12,6 +12,16 @@ Wrap a gift, watch Santa's bag grow, and let the reindeer do the rest.
 - **Online rooms** – everyone on their own device. The host creates a room, guests join with the room code and a personal key. Each guest can only edit their own gift. When everybody has saved theirs, the host presses **Exchange gifts!** and all gifts swap at once. After opening, **Next elf →** hands the device on: the next person types their own key and keeps unwrapping. Gift photos can be uploaded too.
 - **Direct gift** – one gift for one far-away person. Wrap it, get a link, send the link: opening it drops straight into a popping gift box that unwraps into your gift. No key, the link is the gift.
 
+## A simpler, guided flow (v2)
+
+This version answers player feedback that the steps felt winding and the choices came too early:
+
+- The home screen shows one path - **Start an exchange** (or **Continue**) - and tucks online rooms and direct gifts under **more ways to play**.
+- Every exchange screen carries the same little 1-2-3 strip: add guests → draw names → open gifts.
+- Adding a guest is a two-step wizard: *who you are* (name + avatar), then *the gift* (name + wrap). Everything starts pre-filled with a surprise, so the fastest path is typing a name and pressing Next.
+- Online rooms need one button instead of two: leave the room code empty to start a room, type a code to join one. The secret key is generated for you and only steps forward when you join.
+- The room itself tells you where you are: wrap your gift → wait for the others → open your gift.
+
 ## What it does
 
 - **Pixel self-portrait** – paint a 16×16 avatar with a Christmas palette, mirror mode, fill tool and a *Surprise me* generator. Stamp on festive parts: **7 hairstyles** (short, bob, long, pigtails, bun, curly, braids), 7 hats (Santa hat, elf hat, beanie, earmuffs, antlers, crown, holly), 4 outfits (scarf, sweater, coat, bow tie) and extras (snowflake, star, glasses) – all drawn in your picked color.
@@ -37,8 +47,8 @@ No build step, no npm. Google Fonts (*Press Start 2P* + *VT323*) load from the C
 
 ## How to play
 
-1. **Party mode:** *Start an exchange* → add every guest (name, avatar, gift) → *Start drawing* → each guest taps their name, opens their gift, enjoys the reindeer.
-2. **Online rooms:** *Online rooms* → create a room (or join with a code) using your name + a personal key → design your gift → **Save my gift** → the host hits **Exchange gifts!** once everyone is ready → everyone opens their gift on their own device.
+1. **Party mode:** *Start an exchange* → add every guest with the two-step wizard (name + avatar, then gift + wrap) → *Draw the names ✦* → each guest taps their name, opens their gift, enjoys the reindeer.
+2. **Online rooms:** *more ways to play* → *Online rooms* → type your name and hit *Start a room ✦* (or type a room code first to join) → design your gift → **Save my gift** → the host hits **Exchange gifts!** once everyone is ready → everyone opens their gift on their own device.
 
 ## Project layout
 

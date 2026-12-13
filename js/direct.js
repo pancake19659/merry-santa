@@ -132,6 +132,7 @@ export class DirectMode {
       link.textContent = url;
       $('direct-result').hidden = false;
       $('direct-code').value = res.code;
+      $('direct-result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (err) {
       this.error(err.message || String(err));
     }

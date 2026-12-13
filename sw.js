@@ -1,6 +1,6 @@
 // sw.js - keep the little app available offline once it is installed
 
-const CACHE = 'merry-santa-v1';
+const CACHE = 'merry-santa-v2';
 const ASSETS = [
   './',
   'index.html',

@@ -33,41 +33,62 @@
         <p class="subtitle">a cozy pixel gift exchange</p>
         <p class="blurb">Wrap a gift. Watch Santa's bag grow.<br>Let the reindeer do the rest.</p>
         <div class="hero-actions">
-          <button id="btn-new" class="pixel-btn btn-red">Start an exchange</button>
-          <button id="btn-continue" class="pixel-btn btn-green" hidden>Continue</button>
+          <button id="btn-continue" class="pixel-btn btn-red" hidden>Continue</button>
+          <button id="btn-new" class="pixel-btn btn-green">Start an exchange</button>
+        </div>
+        <ol class="step-strip hero-steps" aria-label="how an exchange works">
+          <li>1 · add guests</li>
+          <li>2 · draw names</li>
+          <li>3 · open gifts</li>
+        </ol>
+        <button id="btn-more-modes" class="link-btn" aria-expanded="false" aria-controls="more-modes">more ways to play ▾</button>
+        <div id="more-modes" class="more-modes" hidden>
           <button id="btn-online" class="pixel-btn btn-green">Online rooms</button>
           <button id="btn-direct" class="pixel-btn btn-red">Send a gift to someone</button>
+          <p class="hero-modes">Rooms: everyone on their own device · Direct: one gift for one far-away person</p>
         </div>
-        <p class="hero-modes">Party: everyone on one device · Rooms: each guest joins with a key · Direct: one gift for one far-away person</p>
       </div>
     </section>
 
     <!-- SETUP -->
     <section id="screen-setup" class="screen" hidden>
       <div class="pixel-card setup-card">
-        <label class="field-label" for="exchange-name">Exchange name</label>
-        <input id="exchange-name" class="pixel-input" maxlength="40" placeholder="The Cozy Office Party">
+        <ol class="step-strip" aria-label="exchange steps">
+          <li class="active">1 · guests</li>
+          <li>2 · draw</li>
+          <li>3 · open</li>
+        </ol>
+        <h2 class="setup-title">Who's coming?</h2>
+        <p class="hint">Add everyone once: a name, a pixel face and the gift they bring. Two elves is enough, three is merrier.</p>
 
         <div class="participants-head">
           <h2>Guests &amp; gifts</h2>
           <span id="participant-count" class="count-badge">0</span>
         </div>
         <ul id="participant-list" class="participant-list"></ul>
-        <p id="setup-hint" class="hint">Add at least 2 guests. 3 or more is merrier.</p>
+        <p id="setup-hint" class="hint">Tap “+ Add a guest” to start.</p>
 
         <div class="setup-actions">
           <button id="btn-add" class="pixel-btn btn-green">+ Add a guest</button>
-          <button id="btn-draw-start" class="pixel-btn btn-red" disabled>Start drawing</button>
+          <button id="btn-draw-start" class="pixel-btn btn-red" disabled>Draw the names ✦</button>
         </div>
         <button id="btn-reset" class="link-btn">start over</button>
+
+        <label class="field-label field-label-quiet" for="exchange-name">Exchange name <span class="muted">(optional)</span></label>
+        <input id="exchange-name" class="pixel-input" maxlength="40" placeholder="The Cozy Office Party">
       </div>
     </section>
 
     <!-- DRAW -->
     <section id="screen-draw" class="screen" hidden>
       <div class="pixel-card draw-card">
-        <h2>Tap your name</h2>
-        <p class="hint">One gift each. No peeking… except the reindeer.</p>
+        <ol class="step-strip" aria-label="exchange steps">
+          <li class="done">1 · guests ✓</li>
+          <li class="done">2 · drawn ✓</li>
+          <li class="active">3 · open gifts</li>
+        </ol>
+        <h2>Whose turn is it?</h2>
+        <p class="hint">Tap your name, open your gift, then pass the device to the next elf.</p>
         <div class="progress-row">
           <div class="progress-bar" id="draw-progress-bar"><span id="draw-progress-fill"></span></div>
           <span id="draw-progress-label" class="progress-label">0 / 3 opened</span>
@@ -80,21 +101,23 @@
     <!-- ONLINE ROOMS -->
     <section id="screen-online" class="screen" hidden>
       <div id="online-lobby" class="pixel-card online-card">
-        <h2>Online gift exchange</h2>
-        <p class="hint">Everyone joins from their own device with a personal key. Only the host can exchange the gifts.</p>
-
-        <label class="field-label" for="online-code">Room code <span class="muted">(leave empty to create a new room)</span></label>
-        <input id="online-code" class="pixel-input" placeholder="e.g. SANTA7" maxlength="6" autocapitalize="characters" autocomplete="off">
+        <h2>Gift exchange with far-away friends</h2>
+        <p class="hint">Everyone joins from their own device. One person creates the room and shares the code.</p>
 
         <label class="field-label" for="online-name">Your name</label>
         <input id="online-name" class="pixel-input" maxlength="20" placeholder="Jingle Joy">
 
-        <label class="field-label" for="online-key">Your secret key <span class="muted">(you'll need it to come back)</span></label>
-        <input id="online-key" class="pixel-input" type="password" maxlength="40" placeholder="a word only you know" autocomplete="off">
+        <label class="field-label" for="online-code">Room code <span class="muted">(optional)</span></label>
+        <input id="online-code" class="pixel-input" placeholder="e.g. SANTA7" maxlength="6" autocapitalize="characters" autocomplete="off">
+        <p id="online-code-hint" class="mini-hint">Leave it empty and we'll start a new room for you.</p>
+
+        <div id="online-key-row" hidden>
+          <label class="field-label" for="online-key">Your secret key <span class="muted">(needed to come back)</span></label>
+          <input id="online-key" class="pixel-input" type="password" maxlength="40" placeholder="a word only you know" autocomplete="off">
+        </div>
 
         <div class="online-actions">
-          <button id="btn-online-create" class="pixel-btn btn-red">Create a room</button>
-          <button id="btn-online-join" class="pixel-btn btn-green">Join a room</button>
+          <button id="btn-online-go" class="pixel-btn btn-red">Start a room ✦</button>
         </div>
         <p id="online-error" class="online-error" hidden></p>
       </div>
@@ -110,6 +133,7 @@
             <button id="btn-leave-room" class="pixel-btn btn-plain small-btn">leave</button>
           </div>
         </div>
+        <p id="room-step" class="step-line"></p>
 
         <ul id="room-members" class="room-members"></ul>
 
@@ -151,6 +175,7 @@
               <button id="btn-exchange" class="pixel-btn btn-red" hidden>Exchange gifts!</button>
             </div>
             <p id="exchange-hint" class="hint"></p>
+            <p id="room-key-hint" class="mini-hint"></p>
           </div>
         </div>
 
@@ -165,7 +190,8 @@
       <div class="pixel-card direct-card" id="direct-send-view">
         <button id="btn-direct-back" class="back-btn">← home</button>
         <h2>Send a gift across the miles</h2>
-        <p class="hint">For someone far away you love. Wrap it, and send them the link.</p>
+        <p class="step-line">wrap it · send the link · they unwrap it</p>
+        <p class="hint">For someone far away you love. Everything starts filled in - make it yours, then create the link.</p>
 
         <label class="field-label" for="direct-name">Your name</label>
         <input id="direct-name" class="pixel-input" maxlength="20" placeholder="Your name">
@@ -284,31 +310,48 @@
     </section>
   </main>
 
-  <!-- ADD GUEST OVERLAY -->
+  <!-- ADD GUEST OVERLAY (guided: you -> gift) -->
   <div id="add-overlay" class="overlay" hidden>
     <div class="pixel-card add-card" role="dialog" aria-modal="true" aria-labelledby="add-title">
-      <h2 id="add-title">New guest</h2>
-      <label class="field-label" for="guest-name">Name</label>
-      <input id="guest-name" class="pixel-input" maxlength="20" placeholder="Jingle Joy">
+      <ol class="step-strip add-step-strip" aria-label="new guest steps">
+        <li id="add-step-tab-1" class="active">1 · you</li>
+        <li id="add-step-tab-2">2 · the gift</li>
+      </ol>
+      <h2 id="add-title">Who are you?</h2>
+      <p id="add-step-hint" class="hint">A name and a pixel face. Everything is already filled in - tweak what you like.</p>
 
-      <div class="editor-grid">
-        <div class="editor-block">
-          <h3>Your pixel self</h3>
-          <div id="avatar-editor"></div>
-          <div class="part-rows" id="avatar-parts"></div>
+      <div id="add-step-1">
+        <label class="field-label" for="guest-name">Name</label>
+        <input id="guest-name" class="pixel-input" maxlength="20" placeholder="Jingle Joy">
+
+        <div class="editor-grid single">
+          <div class="editor-block">
+            <h3>Your pixel self</h3>
+            <div id="avatar-editor"></div>
+            <div class="part-rows" id="avatar-parts"></div>
+          </div>
         </div>
-        <div class="editor-block">
-          <h3>The gift</h3>
-          <input id="gift-name" class="pixel-input" maxlength="30" placeholder="Warm wool socks">
-          <textarea id="gift-note" class="pixel-input" maxlength="80" rows="2" placeholder="why it is cozy (optional)"></textarea>
-          <div id="gift-editor"></div>
-          <div class="part-rows" id="gift-parts"></div>
+      </div>
+
+      <div id="add-step-2" hidden>
+        <label class="field-label" for="gift-name">What's inside?</label>
+        <input id="gift-name" class="pixel-input" maxlength="30" placeholder="Warm wool socks">
+        <textarea id="gift-note" class="pixel-input" maxlength="80" rows="2" placeholder="why it is cozy (optional)"></textarea>
+
+        <div class="editor-grid single">
+          <div class="editor-block">
+            <h3>The gift wrap</h3>
+            <div id="gift-editor"></div>
+            <div class="part-rows" id="gift-parts"></div>
+          </div>
         </div>
       </div>
 
       <div class="add-actions">
+        <button id="btn-add-back" class="pixel-btn btn-plain" hidden>← back</button>
         <button id="btn-add-cancel" class="pixel-btn btn-plain">Cancel</button>
-        <button id="btn-add-confirm" class="pixel-btn btn-red">Wrap it!</button>
+        <button id="btn-add-next" class="pixel-btn btn-green">Next: the gift →</button>
+        <button id="btn-add-confirm" class="pixel-btn btn-red" hidden>Wrap it! ✦</button>
       </div>
     </div>
   </div>

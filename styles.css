@@ -244,6 +244,74 @@ h1, h2, h3 { font-family: var(--font-pixel); margin: 0 0 14px; }
 .link-btn:hover { background: #ffe9ad; }
 .link-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #b9aec9; }
 
+/* ---------- guided steps ---------- */
+
+.step-strip {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 20px;
+  padding: 0;
+}
+.step-strip li {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  letter-spacing: 0.5px;
+  color: #8a7a94;
+  background: #fffdf6;
+  border: 3px solid var(--ink);
+  box-shadow: 3px 3px 0 rgba(34, 26, 46, 0.15);
+  padding: 8px 9px 6px;
+  opacity: 0.6;
+}
+.step-strip li.active {
+  color: var(--cream);
+  background: var(--red);
+  box-shadow: 3px 3px 0 var(--red-deep);
+  opacity: 1;
+  animation: step-glow 1.6s steps(2) infinite;
+}
+.step-strip li.done {
+  color: var(--pine-deep);
+  background: #eaf7ee;
+  border-color: var(--pine);
+  box-shadow: 3px 3px 0 rgba(63, 169, 111, 0.35);
+  opacity: 1;
+}
+@keyframes step-glow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.15); }
+}
+.hero-steps { margin-top: 22px; }
+.hero-steps li { opacity: 0.85; }
+
+.more-modes {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 3px dashed rgba(34, 26, 46, 0.2);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  animation: pop-in 0.2s steps(3) both;
+}
+.more-modes .hero-modes { flex-basis: 100%; }
+
+.step-line {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  line-height: 1.7;
+  letter-spacing: 0.5px;
+  color: var(--pine-deep);
+  background: #eaf7ee;
+  border-left: 6px solid var(--pine);
+  padding: 9px 10px;
+  margin: 0 0 14px;
+}
+.mini-hint { font-size: 17px; color: #8a7a94; margin: 6px 0 0; }
+
 /* ---------- inputs ---------- */
 
 .pixel-input {
@@ -274,6 +342,9 @@ h1, h2, h3 { font-family: var(--font-pixel); margin: 0 0 14px; }
 /* ---------- setup ---------- */
 
 .setup-card { max-width: 760px; }
+
+.setup-title { font-size: 18px; color: var(--red); margin: 4px 0 6px; }
+.field-label-quiet { margin-top: 28px; opacity: 0.85; }
 
 .participants-head {
   display: flex;
@@ -412,6 +483,7 @@ h1, h2, h3 { font-family: var(--font-pixel); margin: 0 0 14px; }
 @media (max-width: 720px) {
   .editor-grid { grid-template-columns: 1fr; }
 }
+.editor-grid.single { grid-template-columns: 1fr; }
 
 .editor-block h3 {
   font-size: 11px;
@@ -546,7 +618,9 @@ h1, h2, h3 { font-family: var(--font-pixel); margin: 0 0 14px; }
 @keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
 
 .add-card { width: min(880px, 100%); max-height: 92vh; overflow-y: auto; margin: auto; }
-.add-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.add-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+.add-step-strip { justify-content: flex-start; margin-bottom: 16px; }
+.add-step-strip li { min-width: 96px; text-align: center; }
 
 /* ---------- draw progress ---------- */
 
