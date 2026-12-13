@@ -1,0 +1,15 @@
+# Render blueprint - connect this repo on render.com and it sets everything up.
+services:
+  - type: web
+    name: merry-santa
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    # Rooms and gifts live on the instance disk. On the free plan that disk is
+    # ephemeral (it resets on redeploy), so old rooms can vanish. On a paid
+    # instance, uncomment this to keep them:
+    # disk:
+    #   name: merry-santa-data
+    #   mountPath: /app/data
+    #   sizeGB: 1
