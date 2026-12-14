@@ -243,6 +243,9 @@ function flyGift(fromEl, body, ribbon) {
 function renderDraw() {
   const list = $('draw-list');
   list.innerHTML = '';
+  const title = $('draw-exchange-name');
+  title.textContent = state.name ? `“${state.name}”` : '';
+  title.hidden = !state.name;
   const total = state.participants.length;
   const opened = state.participants.filter((p) => p.openedGiverId).length;
   for (const p of state.participants) list.appendChild(drawItem(p));
@@ -653,6 +656,12 @@ function wireEvents() {
   });
 
   $('btn-person-back').addEventListener('click', () => showScreen('draw'));
+  $('btn-setup-home').addEventListener('click', () => showScreen('home'));
+  $('btn-draw-home').addEventListener('click', () => showScreen('home'));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('add-overlay').hidden) closeAddOverlay();
+  });
 
   $('btn-opening-close').addEventListener('click', closeOpening);
 

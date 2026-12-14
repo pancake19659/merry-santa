@@ -345,6 +345,12 @@ h1, h2, h3 { font-family: var(--font-pixel); margin: 0 0 14px; }
 
 .setup-title { font-size: 18px; color: var(--red); margin: 4px 0 6px; }
 .field-label-quiet { margin-top: 28px; opacity: 0.85; }
+.draw-exchange-name {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  color: var(--pine-deep);
+  margin: 0 0 8px;
+}
 
 .participants-head {
   display: flex;

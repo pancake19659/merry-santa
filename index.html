@@ -53,6 +53,7 @@
     <!-- SETUP -->
     <section id="screen-setup" class="screen" hidden>
       <div class="pixel-card setup-card">
+        <button id="btn-setup-home" class="back-btn">← home</button>
         <ol class="step-strip" aria-label="exchange steps">
           <li class="active">1 · guests</li>
           <li>2 · draw</li>
@@ -76,18 +77,21 @@
 
         <label class="field-label field-label-quiet" for="exchange-name">Exchange name <span class="muted">(optional)</span></label>
         <input id="exchange-name" class="pixel-input" maxlength="40" placeholder="The Cozy Office Party">
+        <p class="mini-hint">Every guest and gift is saved on this device automatically.</p>
       </div>
     </section>
 
     <!-- DRAW -->
     <section id="screen-draw" class="screen" hidden>
       <div class="pixel-card draw-card">
+        <button id="btn-draw-home" class="back-btn">← home</button>
         <ol class="step-strip" aria-label="exchange steps">
           <li class="done">1 · guests ✓</li>
           <li class="done">2 · drawn ✓</li>
           <li class="active">3 · open gifts</li>
         </ol>
         <h2>Whose turn is it?</h2>
+        <p id="draw-exchange-name" class="draw-exchange-name" hidden></p>
         <p class="hint">Tap your name, open your gift, then pass the device to the next elf.</p>
         <div class="progress-row">
           <div class="progress-bar" id="draw-progress-bar"><span id="draw-progress-fill"></span></div>
